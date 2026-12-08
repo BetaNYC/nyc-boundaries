@@ -1,0 +1,8 @@
+# One entry per boundary layer
+# url: the layer endpoint 
+# nameCol (and nameAlt, if any): name the source fields copied into the table
+# unique: true when nameCol identifies one feature
+cd:
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Community_Districts/FeatureServer/0
+  nameCol: BoroCD
+  unique: true
