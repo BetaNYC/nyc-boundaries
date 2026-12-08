@@ -104,6 +104,9 @@ def build():
         # Record one layer's error and keep checking the rest
         try:
             raw, source_count, last_edit = fetch_arcgis(session, src["url"])
+            if raw.empty:
+                failures.append(f"{source_id}: the source returned no features")
+                continue
             gdf = standardize(raw, source_id, src)
         except Exception as error:
             failures.append(f"{source_id}: {error!r}")
