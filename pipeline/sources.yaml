@@ -3,6 +3,7 @@
 # url: the layer endpoint
 # nameCol (and nameAlt, if any): name the source fields copied into the table
 # unique: true when nameCol identifies one feature
+# exclude: a pandas query matching source features to leave out
 cd:
   type: arcgis
   url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Community_Districts/FeatureServer/0
@@ -24,3 +25,10 @@ dsny:
   nameCol: district
   nameAlt: districtcode
   unique: true
+uhf:
+  type: github
+  url: https://raw.githubusercontent.com/nychealth/EHDP-data/production/geography/UHF42.geojson
+  nameCol: GEONAME
+  unique: true
+  # The unnamed zone including JFK, LGA, large parks
+  exclude: GEOCODE == 0

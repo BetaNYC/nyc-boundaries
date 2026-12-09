@@ -1,7 +1,7 @@
 import geopandas
 from shapely.geometry import Point, Polygon, box
 
-from boundaries import check_source
+from boundaries import check_source, standardize
 
 IN_NYC = box(-74.0, 40.70, -73.99, 40.71)
 
@@ -12,12 +12,21 @@ def layer(names, geometries):
 
 def test_good_layer_passes():
     gdf = layer(["101", "102"], [IN_NYC, IN_NYC])
-    assert check_source(gdf, "cd", {"unique": True}, source_count=2, public_count=2) == []
+    failures = check_source(gdf, "cd", {"unique": True}, fetched_count=2, source_count=2, public_count=2)
+    assert failures == []
 
 
 def test_every_failure_is_reported():
     gdf = layer(["101", "101", ""], [IN_NYC, Point(0, 0).buffer(1), Polygon()])
-    failures = check_source(gdf, "cd", {"unique": True}, source_count=4, public_count=10)
+    failures = check_source(gdf, "cd", {"unique": True}, fetched_count=3, source_count=4, public_count=10)
     # count mismatch, under 90%, empty geometry, outside NYC, blank name, duplicate name
     assert len(failures) == 6, failures
     assert all(f.startswith("cd: ") for f in failures)
+
+
+def test_excluded_features_are_dropped():
+    raw = geopandas.GeoDataFrame(
+        {"GEONAME": ["Chelsea", ""], "GEOCODE": [306, 0]}, geometry=[IN_NYC, IN_NYC], crs="EPSG:4326"
+    )
+    out = standardize(raw, "uhf", {"nameCol": "GEONAME", "exclude": "GEOCODE == 0"})
+    assert out["nameCol"].tolist() == ["Chelsea"]

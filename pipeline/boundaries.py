@@ -105,6 +105,8 @@ FETCHERS = {"arcgis": fetch_arcgis, "socrata": fetch_socrata, "github": fetch_gi
 
 def standardize(gdf, source_id, src):
     """Reduces a layer to id, nameCol, an optional nameAlt, and a valid geometry"""
+    if "exclude" in src:
+        gdf = gdf.query(f"not ({src['exclude']})")
     out = geopandas.GeoDataFrame(geometry=gdf.geometry.make_valid(), crs="EPSG:4326")
     out["id"] = source_id
     out["nameCol"] = gdf[src["nameCol"]].fillna("").astype(str)
@@ -113,14 +115,15 @@ def standardize(gdf, source_id, src):
     return out
 
 
-def check_source(gdf, source_id, src, source_count, public_count):
+def check_source(gdf, source_id, src, fetched_count, source_count, public_count):
     """Returns one message per failed check
 
+    fetched_count is the layer's size before standardize() drops excluded features
     An empty list means the layer passed
     """
     failures = []
-    if len(gdf) != source_count:
-        failures.append(f"fetched {len(gdf)} features, but the source reports {source_count}")
+    if fetched_count != source_count:
+        failures.append(f"fetched {fetched_count} features, but the source reports {source_count}")
     if len(gdf) < 0.9 * public_count:
         failures.append(f"{len(gdf)} features is under 90% of the {public_count} in public")
     if (gdf.geometry.isna() | gdf.geometry.is_empty).any():
@@ -159,7 +162,7 @@ def build():
         except Exception as error:
             failures.append(f"{source_id}: {error!r}")
             continue
-        failures += check_source(gdf, source_id, src, source_count, counts.get(source_id, 0))
+        failures += check_source(gdf, source_id, src, len(raw), source_count, counts.get(source_id, 0))
         manifest.append(
             {
                 "id": source_id,
