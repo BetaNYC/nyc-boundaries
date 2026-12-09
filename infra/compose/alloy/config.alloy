@@ -1,4 +1,4 @@
-// Ship every container's logs to Loki, labelled with its Compose service name.
+// Ship every container's logs to Loki, labelled with its Compose service name
 
 discovery.docker "containers" {
   host = "unix:///var/run/docker.sock"
@@ -14,7 +14,7 @@ discovery.relabel "containers" {
     action        = "keep"
   }
 
-  // `service="api"` etc., so Grafana can filter by service
+  // `service="api"` etc. for filtering in Grafana
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
     target_label  = "service"

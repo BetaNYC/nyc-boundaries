@@ -1,5 +1,6 @@
-# Single-process Loki storing on the local disk 
-auth_enabled: false # one tenant; Loki isn't reachable from outside the Compose network
+# Single-process Loki storing on the local disk
+# Loki isn't reachable from outside the Compose network
+auth_enabled: false # one tenant
 
 server:
   http_listen_port: 3100

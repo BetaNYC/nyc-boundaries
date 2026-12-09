@@ -1,5 +1,6 @@
-# SITE_ADDRESS is localhost locally (Caddy's own local certificate) and the public hostname(s)
-# on the server (Let's Encrypt). It is set in compose.yaml.
+# SITE_ADDRESS is localhost locally, with Caddy's own certificate
+# On the server it's the public hostname(s), with Let's Encrypt
+# compose.yaml sets it
 {$SITE_ADDRESS} {
 	# Metrics are for Prometheus on the Compose network, not the internet
 	respond /metrics 404

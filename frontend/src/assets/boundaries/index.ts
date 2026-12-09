@@ -38,13 +38,13 @@ export interface ILayer {
   /** Human-readable name, plural, e.g. "Community Districts" */
   name_plural: string;
 
-  /** Succinct definition of what this boundary represents. */
+  /** Succinct definition of what this boundary represents */
   description: string;
 
-  /** Optional 'learn more' link for the description. */
+  /** Optional 'learn more' link for the description */
   description_url?: string;
 
-  /** SQL query to fetch data from AWS EC2 Posgres DB */
+  /** API URL that returns this layer's boundaries as GeoJSON */
   apiUrl: string;
 
   /** Icon to display */
@@ -68,7 +68,7 @@ export const layers: ILayers = {
     description:
       'Community Boards advise on land use and zoning, participate in the city budget process, and address service delivery in their district. They have up to 50 volunteer members, half of which are appointed by the borough president. The other half are appointed the council members whose districts intersect with the community district.',
     description_url: 'https://communityprofiles.planning.nyc.gov/',
-    // Remove parks
+    // bounds_new leaves out joint interest areas such as parks
     apiUrl: 'https://bm-api.beta.nyc/bounds_new?id=cd',
     icon: '💬',
     formatUrl: name => get_cd_url(name[0], name.substring(1, 3)),

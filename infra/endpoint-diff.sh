@@ -3,7 +3,7 @@
 #
 #   infra/endpoint-diff.sh https://bm-api.beta.nyc https://localhost
 #
-# Used for the local restore, the first deploy, cutover, and rebuild drill
+# Run after a restore, a deploy or a DNS change
 # Exits non-zero if any case differs in status code or body
 set -o pipefail
 
@@ -30,8 +30,11 @@ fetch() {
   local status
   status=$(curl -sS "${insecure[@]}" --max-time 120 --get -o "$out.raw" -w '%{http_code}' \
     "${args[@]}" "$base$path") || status="curl-failed"
-  # The SQL has no ORDER BY, so sort features before comparing. Sorting whole features (not a few
-  # properties) leaves no ties: some rows share id/namecol/namealt. Non-JSON bodies are compared as-is.
+  # The SQL has no ORDER BY
+  # Sort features before comparing
+  # Sort whole features, not a few properties
+  # Some rows share id/namecol/namealt
+  # Non-JSON bodies are compared as-is
   jq -S 'if type == "object" and has("features") then .features |= sort else . end' \
     "$out.raw" > "$out" 2>/dev/null || cp "$out.raw" "$out"
   echo "$status"
@@ -44,7 +47,8 @@ check() {
   local sa sb
   sa=$(fetch "$A" "$work/a" "$path" "$@")
   sb=$(fetch "$B" "$work/b" "$path" "$@")
-  # A request that never got a response is a failure, even if both sides failed the same way
+  # A request with no response fails
+  # It fails even when both sides fail the same way
   if [ "$sa" = curl-failed ] || [ "$sb" = curl-failed ]; then
     failed=$((failed + 1)); echo "FAIL  $label  status $sa vs $sb"
   # A data case that finds nothing on both sides would match without testing any data
@@ -68,7 +72,7 @@ for id in bid cc cd cdta dsny ed fb hc hd ibz mc nda nta nycongress pp ps puma s
   check /bounds_new "id=$id"
 done
 
-# One district per boundary type (the alphabetically first one, so runs are repeatable)
+# One district per boundary type: the alphabetically first, for repeatable runs
 while IFS='|' read -r boundid featureid; do
   check /district_int_new "boundid=$boundid" "featureid=$featureid"
 done <<'CASES'

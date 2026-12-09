@@ -8,7 +8,7 @@
 
     const rows = Object.entries(layers).reduce((rows, layer) => {
       const [layerId, layerMeta]: [string, any] = layer;
-      //filter for features with the layerId, then pull out the name and searea
+      // Name and intersection_pct of each feature in this layer
       const features = districts
         .filter(district => district.properties?.id === layerId)
         .map(({ properties: { intersection_pct, namecol } }) => [

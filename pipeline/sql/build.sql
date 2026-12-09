@@ -14,7 +14,8 @@ ANALYZE staging.all_bounds_new;
 -- Grant select to API user role:
 GRANT SELECT ON staging.all_bounds_new TO api_user;
 
--- Generate intersections. 0.1% overlap cutoff:
+-- Generate intersections
+-- 0.1% overlap cutoff
 -- ~9 minutes
 DROP TABLE IF EXISTS staging.all_intersections_new;
 
@@ -33,7 +34,7 @@ USING GIST (geom);
 
 GRANT SELECT ON staging.all_intersections_new TO api_user;
 
--- Then, create simplified geometry tables for visualization.
+-- Simplified geometry tables for the map
 -- 0.00001 degree is approximately one quarter of one NYC street
 DROP TABLE IF EXISTS staging.all_bounds_new_simp;
 CREATE TABLE staging.all_bounds_new_simp AS

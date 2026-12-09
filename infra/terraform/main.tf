@@ -34,7 +34,7 @@ data "aws_vpc" "default" {
   default = true
 }
 
-# Newest Ubuntu 24.04 AMI ID here
+# Newest Ubuntu 24.04 AMI ID
 data "aws_ssm_parameter" "ubuntu" {
   name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 }
@@ -49,7 +49,7 @@ resource "aws_instance" "server" {
   # IMDS issues credentials for IAM role
   metadata_options {
     http_tokens = "required" # IMDSv2 only
-    # Reaching Dagster's Docker container via network bridge requires an additional hop
+    # Containers reach instance metadata through Docker's bridge, one hop more
     http_put_response_hop_limit = 2
   }
 
@@ -64,9 +64,10 @@ resource "aws_instance" "server" {
   }
 
   lifecycle {
-    # Don't rebuild server on new AMI. Changes to user_data apply to new instance
+    # A new AMI doesn't rebuild the server
+    # user_data changes apply only to a new instance
     ignore_changes = [ami, user_data]
-    # Remove this line destroy or replace the server
+    # Remove this line to destroy or replace the server
     prevent_destroy = true
   }
 }
@@ -80,7 +81,8 @@ resource "aws_eip" "server" {
   }
 
   lifecycle {
-    # DNS points here. A released Elastic IP usually can't be claimed back
+    # DNS points here
+    # A released Elastic IP usually can't be claimed back
     prevent_destroy = true
   }
 }
@@ -121,7 +123,8 @@ resource "aws_s3_bucket" "dumps" {
   bucket = "betanyc-boundaries-dumps"
 }
 
-# The server can't delete dumps. An overwrite keeps the old dump as a prior version
+# The server can't delete dumps
+# An overwrite keeps the old dump as a prior version
 resource "aws_s3_bucket_versioning" "dumps" {
   bucket = aws_s3_bucket.dumps.id
   versioning_configuration {

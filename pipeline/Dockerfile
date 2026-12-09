@@ -5,7 +5,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.6 /uv /bin/uv
 # ogr2ogr loads all_bounds_new
 RUN apt-get update && apt-get install -y --no-install-recommends gdal-bin && rm -rf /var/lib/apt/lists/*
 
-# Disable output buffer so the build log streams to docker logs and Loki
+# Disable output buffer
+# The build log then streams to docker logs and Loki
 ENV PYTHONUNBUFFERED=1
 # Use the image's Python, never a downloaded one
 ENV UV_PYTHON_DOWNLOADS=never

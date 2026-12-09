@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 # Disable output buffer
 ENV PYTHONUNBUFFERED=1
-# Where gunicorn workers share metrics; gunicorn.conf.py empties it on start
+# Where gunicorn workers share metrics
+# gunicorn.conf.py empties it on start
 ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
 
 # Absolute path of image filesystem

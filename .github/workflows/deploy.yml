@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "api/**"
+      - "pipeline/**"
       - "infra/compose/**"
       - ".github/workflows/deploy.yml"
 
@@ -20,6 +21,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/betanyc/boundaries-api
+  PIPELINE_IMAGE: ghcr.io/betanyc/boundaries-pipeline
   INSTANCE_ID: i-03158ec801c19941b # `terraform output instance_id`
   API_URL: https://bm-api.beta.nyc
 
@@ -38,6 +40,13 @@ jobs:
           docker build -t "$IMAGE:$GITHUB_SHA" api/
           docker push "$IMAGE:$GITHUB_SHA"
 
+      # Built on every deploy
+      # Every IMAGE_TAG the server can have needs a pipeline image
+      - name: Build and push the pipeline image
+        run: |
+          docker build -t "$PIPELINE_IMAGE:$GITHUB_SHA" pipeline/
+          docker push "$PIPELINE_IMAGE:$GITHUB_SHA"
+
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: arn:aws:iam::440075445327:role/boundaries-deploy
@@ -45,8 +54,10 @@ jobs:
 
       - name: Deploy on the server through SSM
         run: |
-          # One command joined with &&: AWS-RunShellScript would otherwise run the next line after a failure.
-          # The SSM agent's shell has no HOME (git and docker need it) and no /snap/bin (the AWS CLI lives there).
+          # One command joined with &&
+          # AWS-RunShellScript would otherwise run the next line after a failure
+          # The SSM agent's shell lacks HOME for git and docker
+          # It also lacks /snap/bin, where the AWS CLI lives
           cmd="export HOME=/root PATH=\$PATH:/snap/bin && git -C /opt/boundaries fetch && git -C /opt/boundaries checkout $GITHUB_SHA && /opt/boundaries/infra/compose/deploy.sh $GITHUB_SHA"
           id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
             --comment "deploy ${GITHUB_SHA::7}" \
@@ -54,7 +65,9 @@ jobs:
             --query Command.CommandId --output text)
           echo "SSM command $id"
 
-          # Up to 10 minutes. The invocation can take a moment to exist, so treat lookup errors as pending.
+          # Up to 10 minutes
+          # The invocation can take a moment to exist
+          # Treat lookup errors as pending
           for _ in $(seq 120); do
             status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
               --query Status --output text 2>/dev/null || echo Pending)

@@ -35,10 +35,7 @@
         );
       }
     } else {
-      // If districtId is invalid, ensure $hoveredDistrictId is cleared to prevent errors if mouseout doesn't fire correctly
-      // However, onDistrictMouseOut will set $hoveredDistrictId = undefined anyway.
-      // Consider if $hoveredDistrictId should be cleared here explicitly if it's not the one being hovered out.
-      // For now, let's rely on onDistrictMouseOut for explicit clearing.
+      // onDistrictMouseOut clears $hoveredDistrictId
     }
   }
 
