@@ -1,8 +1,10 @@
 #!/bin/bash
-# Runs once, on the first start with an empty pgdata volume, after the image's 10_postgis.sh.
-# Executable on purpose: Docker Desktop's file sharing reports bind-mounted files as executable, so the
-# entrypoint runs this directly instead of sourcing it; +x makes that work, and Linux then behaves the same.
-# A failing psql (ON_ERROR_STOP) stops the entrypoint.
+# Runs once, on the first start with an empty pgdata volume, after the image's 10_postgis.sh
+# Executable on purpose
+# Docker Desktop reports bind-mounted files as executable
+# The entrypoint then runs this directly instead of sourcing it
+# +x makes Linux behave the same
+# A failing psql (ON_ERROR_STOP) stops the entrypoint
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
   -v api_pw="$API_DB_PASSWORD" \
@@ -16,6 +18,4 @@ GRANT pipeline TO lab;
 -- pipeline restores into public, builds in staging, and swaps schemas
 GRANT CREATE ON DATABASE boundariesmap TO pipeline;
 ALTER SCHEMA public OWNER TO pipeline;
-
-CREATE DATABASE dagster OWNER pipeline;
 SQL

@@ -101,9 +101,7 @@
         if (!response.ok) {
           // Handle HTTP errors like 4xx, 5xx
           console.error('HTTP error fetching map data:', response.status, response.statusText);
-          // You could set a specific error message here if needed, or rely on the generic one
           showSupabaseConnectionErrorPopup.set(true); 
-          // Potentially return or throw to stop further processing
         } else {
           data = await response.json();
         }
@@ -112,12 +110,11 @@
         if (error instanceof TypeError && (error.message.toLowerCase().includes('failed to fetch') || error.message.toLowerCase().includes('networkerror'))) {
           showSupabaseConnectionErrorPopup.set(true);
         }
-        // data remains null, or you could explicitly set it to indicate failure
+        // data stays null
       }
 
       if (!data) {
         console.error('Failed to load map data for', boundaryId);
-        // Potentially show a user-facing error on the map itself or a notification
         return; // Exit if data couldn't be fetched/parsed
       }
 
@@ -280,8 +277,8 @@
 
     $selectedDistrict = districtId;
 
-    // Fetch bbox from districtId, fly to bbox.
-    // If there interaction came from a click, it will fly in before the function.
+    // Fetch bbox from districtId and fly to it
+    // A click has already flown in before this runs
     if ($mapStore && $selectedBoundaryMap && $selectedDistrict) {
       if (!interactionFromClick) {
         const feature = getDistrictFromSource(

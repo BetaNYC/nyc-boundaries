@@ -1,11 +1,13 @@
-# Secrets come from .env next to this file (gitignored).
-# Without a name, Compose uses the folder name ("compose") and could share volumes with other projects
+# Secrets come from the gitignored .env next to this file
+# Without a name, Compose names the project after its folder, "compose"
+# Its volumes could then collide with another project's
 name: boundaries
 
 services:
   postgres:
     image: postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4
-    # Only amd64 images are published; on Apple Silicon this runs under emulation
+    # Only amd64 images are published
+    # Runs under emulation on Apple Silicon
     platform: linux/amd64
     restart: unless-stopped
     environment:
@@ -15,9 +17,11 @@ services:
       PIPELINE_DB_PASSWORD: ${PIPELINE_DB_PASSWORD:?set in .env}
       LAB_DB_PASSWORD: ${LAB_DB_PASSWORD:?set in .env}
     volumes:
-      # PG18 images keep data in /var/lib/postgresql/18/docker, so mount the parent
+      # PG18 images keep data in /var/lib/postgresql/18/docker
+      # Mount the parent
       - pgdata:/var/lib/postgresql
-      # Mount the file, not the folder: a folder mount would hide the image's own 10_postgis.sh
+      # Mount the file, not the folder
+      # A folder mount would hide the image's own 10_postgis.sh
       - ./postgres/init/20_roles.sh:/docker-entrypoint-initdb.d/20_roles.sh:ro
     ports:
       - "127.0.0.1:5432:5432"
@@ -25,7 +29,8 @@ services:
     shm_size: 256mb
     mem_limit: 1g
     healthcheck:
-      # TCP, not the socket: during first-start init a temporary server listens on the socket only
+      # TCP, not the socket
+      # During first-start init, a temporary server listens on the socket only
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "boundariesmap"]
       interval: 5s
       timeout: 5s
@@ -34,7 +39,8 @@ services:
 
   api:
     build: ../../api
-    # Locally this tags the build as :local; on the server, deploy.sh writes IMAGE_TAG to .env and pulls from GHCR
+    # Locally this tags the build as :local
+    # On the server, deploy.sh writes IMAGE_TAG to .env and pulls from GHCR
     image: ghcr.io/betanyc/boundaries-api:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
@@ -44,7 +50,8 @@ services:
       DB_PASSWORD: ${API_DB_PASSWORD:?set in .env}
     depends_on:
       postgres:
-        # app.py opens its connection pool at import, so workers crash if Postgres isn't ready
+        # app.py opens its connection pool at import
+        # Workers crash if Postgres isn't ready
         condition: service_healthy
     mem_limit: 512m
 
@@ -58,16 +65,36 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      # The folder, not the file: a single-file mount keeps the old file after git checkout replaces it,
-      # and deploy.sh's `caddy reload` must see the new one
+      # The folder, not the file
+      # A single-file mount keeps the old file after git checkout replaces it
+      # deploy.sh's `caddy reload` must see the new one
       - ./caddy:/etc/caddy:ro
-      # Certificates; losing them means re-issuing and risks Let's Encrypt rate limits
+      # Certificates
+      # Losing them means re-issuing against Let's Encrypt rate limits
       - caddy_data:/data
     mem_limit: 128m
 
-  # --- Monitoring, Grafana reaches services by name rather than port.
-  # Profile "monitoring": node-exporter and cAdvisor need a Linux host's mounts and cgroups, so these start
-  # only where COMPOSE_PROFILES=monitoring (deploy.sh writes it on the server). Locally: --profile monitoring.
+  # Runs only on demand: docker compose run --rm pipeline build
+  # deploy.sh never enables its profile
+  pipeline:
+    build: ../../pipeline
+    image: ghcr.io/betanyc/boundaries-pipeline:${IMAGE_TAG:-local}
+    profiles: [pipeline]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: boundariesmap
+      PGUSER: pipeline
+      PGPASSWORD: ${PIPELINE_DB_PASSWORD:?set in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+
+  # --- Monitoring
+  # Grafana reaches services by name, not port
+  # node-exporter and cAdvisor need a Linux host's mounts and cgroups
+  # They start only under COMPOSE_PROFILES=monitoring, set by deploy.sh on the server
+  # Locally: --profile monitoring
 
   prometheus:
     image: prom/prometheus:v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2
@@ -86,7 +113,7 @@ services:
     image: prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
     profiles: [monitoring]
     restart: unless-stopped
-    # Read the host's filesystems and processes,
+    # Read the host's filesystems and processes
     command:
       - --path.rootfs=/host
       # On the Compose network these would describe this container's network, not the server's
@@ -131,12 +158,15 @@ services:
     image: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
     profiles: [monitoring]
     restart: unless-stopped
-    # storage.path keeps each log's read position, so a restart neither loses nor repeats lines
+    # storage.path keeps each log's read position
+    # A restart neither loses nor repeats lines
     command: ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data"]
     volumes:
       - ./alloy:/etc/alloy:ro
       - alloy_data:/var/lib/alloy/data
-      # Container discovery and logs; read-only doesn't limit the API, so this is root-equivalent like cAdvisor's
+      # Container discovery and logs
+      # Read-only doesn't limit the Docker API
+      # Root-equivalent, like cAdvisor's
       - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 256m
 
@@ -148,10 +178,12 @@ services:
     ports:
       - "127.0.0.1:3001:3000"
     environment:
-      # Used only when grafana_data is first created; change it later in Grafana itself
+      # Used only when grafana_data is first created
+      # Change it later in Grafana itself
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
-      # Alert email goes out through Google's SMTP, logged in as a real account with an app password.
-      # It sends to ALERT_EMAIL, which can be a Google Group (a group can receive mail but can't log in to send it).
+      # Alert email goes out through Google's SMTP as a real account with an app password
+      # A Google Group works as ALERT_EMAIL
+      # A group can receive mail but can't log in to send it
       GF_SMTP_ENABLED: "true"
       GF_SMTP_HOST: smtp.gmail.com:587
       GF_SMTP_USER: ${GRAFANA_SMTP_USER:?set in .env}
@@ -165,7 +197,8 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
-    mem_limit: 512m # idles at ~216 MiB (measured 2026-11-13); if it's killed, alerting stops
+    # If Grafana is killed, alerting stops
+    mem_limit: 512m # idles at ~216 MiB (measured 2026-11-13)
 
 volumes:
   pgdata:

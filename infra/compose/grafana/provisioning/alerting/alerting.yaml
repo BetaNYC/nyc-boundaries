@@ -1,4 +1,5 @@
-# Alert rules, where they go, and how. ${ALERT_EMAIL} comes from the container's environment.
+# Alert rules, where they go, and how
+# ${ALERT_EMAIL} comes from the container's environment
 apiVersion: 1
 
 contactPoints:
@@ -15,7 +16,8 @@ policies:
     receiver: email
     group_by: [alertname]
 
-# Each rule: A is an instant Prometheus query; C fires when A crosses the threshold.
+# Each rule: A is an instant Prometheus query
+# C fires when A crosses the threshold
 groups:
   - orgId: 1
     name: boundaries
@@ -26,7 +28,8 @@ groups:
         title: API down
         condition: C
         for: 2m
-        # No data means Prometheus can't see the API at all, which is the same as down
+        # No data means Prometheus can't see the API at all
+        # That counts as down
         noDataState: Alerting
         execErrState: Alerting
         annotations:
@@ -47,7 +50,8 @@ groups:
       - uid: api-5xx
         title: API server errors
         condition: C
-        # Rides out a Prometheus restart (deploy.sh restarts it); a real burst stays above 5 for minutes
+        # Rides out a Prometheus restart (deploy.sh restarts it)
+        # A real burst stays above 5 for minutes
         for: 2m
         # No 5xx responses yet means the series doesn't exist: that's the healthy case
         noDataState: OK

@@ -1,0 +1,126 @@
+# One entry per boundary layer
+# type: arcgis, socrata or github
+# url: the layer endpoint
+# nameCol (and nameAlt, if any): name the source fields copied into the table
+# unique: true when nameCol identifies one feature
+# exclude: a pandas query matching source features to leave out
+cd:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Community_Districts/FeatureServer/0
+  nameCol: BoroCD
+  unique: true
+pp:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Police_Precincts/FeatureServer/0
+  nameCol: Precinct
+  unique: true
+fb:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Fire_Battalions/FeatureServer/0
+  nameCol: FireBN
+  unique: true
+sd:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_School_Districts/FeatureServer/0
+  # District 10 has two features
+  nameCol: SchoolDist
+hc:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Health_Centers/FeatureServer/0
+  nameCol: HCentDist
+  unique: true
+cc:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_City_Council_Districts/FeatureServer/0
+  nameCol: CounDist
+  unique: true
+nycongress:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Congressional_Districts/FeatureServer/0
+  nameCol: CongDist
+  unique: true
+sa:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_State_Assembly_Districts/FeatureServer/0
+  nameCol: AssemDist
+  unique: true
+ss:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_State_Senate_Districts/FeatureServer/0
+  nameCol: StSenDist
+  unique: true
+nta:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Neighborhood_Tabulation_Areas_2020/FeatureServer/0
+  nameCol: NTAName
+  nameAlt: NTA2020
+  unique: true
+ed:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Election_Districts/FeatureServer/0
+  nameCol: ElectDist
+  unique: true
+ibz:
+  type: arcgis
+  url: https://services5.arcgis.com/OKgEWPlJhc3vFb8C/arcgis/rest/services/Industrial_Business_Zones_IBZ/FeatureServer/0
+  nameCol: name
+  unique: true
+dsny:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/i6mn-amj2
+  nameCol: district
+  nameAlt: districtcode
+  unique: true
+bid:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/7jdm-inj8
+  nameCol: f_all_bi_2
+  unique: true
+zipcode:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/35j5-n34v
+  nameCol: zcta5
+  unique: true
+hd:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/skyk-mpzq
+  nameCol: area_name
+  unique: true
+puma:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Public_Use_Microdata_Areas_PUMAs_2020/FeatureServer/0
+  nameCol: PUMA
+  unique: true
+cdta:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Community_District_Tabulation_Areas_2020/FeatureServer/0
+  nameCol: CDTA2020
+  nameAlt: CDTAName
+  unique: true
+ps:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/5rqd-h5ci
+  nameCol: sector
+  unique: true
+nda:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/vd7c-qjsx
+  # nameCol is derived in boundaries.py
+  unique: true
+mc:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Municipal_Court_Districts/FeatureServer/0
+  # nameCol is derived in boundaries.py
+  unique: true
+uhf:
+  type: github
+  url: https://raw.githubusercontent.com/nychealth/EHDP-data/production/geography/UHF42.geojson
+  nameCol: GEONAME
+  unique: true
+  # The unnamed zone including JFK, LGA, large parks
+  exclude: GEOCODE == 0
+trie:
+  type: github
+  url: https://raw.githubusercontent.com/culturedatacommons/trie-neighborhoods-geo/main/data/processed/trie-neighborhoods.geojson
+  nameCol: trie_neighborhoods
+  unique: true

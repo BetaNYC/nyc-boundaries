@@ -35,7 +35,6 @@
         if (error instanceof TypeError && (error.message.toLowerCase().includes('failed to fetch') || error.message.toLowerCase().includes('networkerror'))) {
           showSupabaseConnectionErrorPopup.set(true);
         }
-        // Optionally, set districtsIntersectingAddress to an empty array or handle UI state
         districtsIntersectingAddress = [];
       });
   }

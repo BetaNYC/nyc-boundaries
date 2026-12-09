@@ -50,7 +50,8 @@ export function getDistrictFromSource(
   sourceId: string,
   districtId: string
 ) {
-  // Find features with districtId and merge (union) them into one. This fixes zoom issues later down.
+  // Union the features with districtId into one
+  // This fixes later zoom issues
   // https://stackoverflow.com/questions/46511688/wrong-geometry-with-mapbox-queryrenderedfeatures
   let features = map.querySourceFeatures(sourceId, {
     filter: ['==', 'namecol', districtId]
@@ -67,7 +68,7 @@ export function getDistrictFromSource(
   if (mergedFeature) {
     return mergedFeature;
   } else {
-    //fallback
+    // Fallback
     features = map.querySourceFeatures(sourceId);
     let district = features.find(i => i.properties?.namecol === districtId);
     return district;
@@ -76,7 +77,7 @@ export function getDistrictFromSource(
 
 export function zoomToBound(map: mapboxgl.Map, bounds: turf.BBox) {
   // Turf's bbox can return either Box2D (4-item array) or Box3D (6-item array)
-  // fitBounds() only accepts a 4-item array, so we need to save the output before using it
+  // fitBounds() only accepts a 4-item array
   // See https://github.com/Turfjs/turf/issues/1807
 
   const [x1, y1, x2, y2] = bounds;

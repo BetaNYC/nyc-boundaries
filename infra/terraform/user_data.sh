@@ -1,9 +1,10 @@
 #!/bin/bash
-# Runs instance's first boot (cloud-init) 
+# Runs on the instance's first boot (cloud-init)
 # Output: /var/log/cloud-init-output.log
 set -euxo pipefail
 
-# Rotate container logs. Written before Docker is installed
+# Rotate container logs
+# Written before Docker is installed
 mkdir -p /etc/docker
 cat > /etc/docker/daemon.json <<'JSON'
 { "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "5" } }

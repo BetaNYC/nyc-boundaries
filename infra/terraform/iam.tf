@@ -29,7 +29,8 @@ data "aws_iam_policy_document" "server" {
   statement {
     sid     = "ReadBoundariesParameters"
     actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-    # GetParametersByPath is checked against the path itself, both ARNs needed
+    # GetParametersByPath is checked against the path itself
+    # Both ARNs are needed
     resources = [
       "arn:aws:ssm:us-east-1:${local.account_id}:parameter/boundaries",
       "arn:aws:ssm:us-east-1:${local.account_id}:parameter/boundaries/*",
@@ -42,8 +43,11 @@ data "aws_iam_policy_document" "server" {
     resources = [aws_s3_bucket.dumps.arn]
   }
 
-  # Read, write, no delete. PutObject can overwrite, but bucket versioning keeps the old dump.
-  # Without s3:DeleteObjectVersion this role can't remove it. Any container can use this role.
+  # Read, write, no delete
+  # PutObject can overwrite
+  # Bucket versioning keeps the old dump
+  # Without s3:DeleteObjectVersion this role can't remove it
+  # Any container can use this role
   statement {
     sid       = "ReadWriteDumps"
     actions   = ["s3:GetObject", "s3:PutObject"]
