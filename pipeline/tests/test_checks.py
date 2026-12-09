@@ -49,3 +49,8 @@ def test_missing_parts_give_blank_names():
     assert derived("nda", borough=["Brooklyn", "Richmond"], nda=["2.0", None]) == ["302", ""]
     # One missing BoroCode must not turn the others into "1.005"
     assert derived("mc", BoroCode=[1, None], MuniCourt=["05", "10"]) == ["105", ""]
+
+
+def test_names_are_trimmed():
+    raw = geopandas.GeoDataFrame({"name": ["Bushwick\xa0", " Inwood "]}, geometry=[IN_NYC] * 2)
+    assert standardize(raw, "trie", {"nameCol": "name"})["nameCol"].tolist() == ["Bushwick", "Inwood"]

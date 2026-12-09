@@ -125,9 +125,10 @@ def standardize(gdf, source_id, src):
     out = geopandas.GeoDataFrame(geometry=gdf.geometry.make_valid(), crs="EPSG:4326")
     out["id"] = source_id
     names = DERIVED_NAMES[source_id](gdf) if source_id in DERIVED_NAMES else gdf[src["nameCol"]]
-    out["nameCol"] = names.fillna("").astype(str)
+    # strip() also removes the non-breaking spaces some sources leave on names
+    out["nameCol"] = names.fillna("").astype(str).str.strip()
     if "nameAlt" in src:
-        out["nameAlt"] = gdf[src["nameAlt"]].fillna("").astype(str)
+        out["nameAlt"] = gdf[src["nameAlt"]].fillna("").astype(str).str.strip()
     return out
 
 

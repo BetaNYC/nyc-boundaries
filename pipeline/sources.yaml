@@ -119,3 +119,8 @@ uhf:
   unique: true
   # The unnamed zone including JFK, LGA, large parks
   exclude: GEOCODE == 0
+trie:
+  type: github
+  url: https://raw.githubusercontent.com/culturedatacommons/trie-neighborhoods-geo/main/data/processed/trie-neighborhoods.geojson
+  nameCol: trie_neighborhoods
+  unique: true
