@@ -9,6 +9,7 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 import geopandas
 import psycopg
@@ -47,12 +48,59 @@ def fetch_arcgis(session, url):
     info = get_json(session, url, f="json")
     query = f"{url}/query"
     count = get_json(session, query, where="1=1", returnCountOnly="true", f="json")["count"]
-    collection = get_json(
-        session, query, where="1=1", outFields="*", outSR=4326, f="geojson", orderByFields="OBJECTID"
-    )
-    gdf = geopandas.GeoDataFrame.from_features(collection["features"], crs="EPSG:4326")
+    features = []
+    while True:
+        page = get_json(
+            session,
+            query,
+            where="1=1",
+            outFields="*",
+            outSR=4326,
+            f="geojson",
+            # A fixed order keeps pages from overlapping or skipping features
+            orderByFields="OBJECTID",
+            resultOffset=len(features),
+        )
+        features += page["features"]
+        # GeoJSON responses put the paging flag under "properties"
+        more = page.get("properties", {}).get("exceededTransferLimit")
+        # An empty page ends the loop even if the flag is set
+        if not more or not page["features"]:
+            break
+    gdf = geopandas.GeoDataFrame.from_features(features, crs="EPSG:4326")
     last_edit = datetime.fromtimestamp(info["editingInfo"]["dataLastEditDate"] / 1000, UTC)
     return gdf, count, last_edit.isoformat()
+
+
+def fetch_socrata(session, url):
+    """Returns a Socrata dataset's features, its row count, and its last data update"""
+    count = get_json(session, f"{url}.json", **{"$select": "count(*)"})[0]["count"]
+    # Every source is far below this limit
+    # The count check catches one that outgrows it
+    collection = get_json(session, f"{url}.geojson", **{"$limit": 50000})
+    info = get_json(session, url.replace("/resource/", "/api/views/") + ".json")
+    gdf = geopandas.GeoDataFrame.from_features(collection["features"], crs="EPSG:4326")
+    last_edit = datetime.fromtimestamp(info["rowsUpdatedAt"], UTC)
+    return gdf, int(count), last_edit.isoformat()
+
+
+def fetch_github(session, url):
+    """Returns a GitHub-hosted GeoJSON file's features and the date of its last commit"""
+    collection = get_json(session, url)
+    owner, repo, branch, path = urlparse(url).path.lstrip("/").split("/", 3)
+    commits = get_json(
+        session,
+        f"https://api.github.com/repos/{owner}/{repo}/commits",
+        path=path,
+        sha=branch,
+        per_page=1,
+    )
+    gdf = geopandas.GeoDataFrame.from_features(collection["features"], crs="EPSG:4326")
+    # A plain file reports no count of its own
+    return gdf, len(gdf), commits[0]["commit"]["committer"]["date"]
+
+
+FETCHERS = {"arcgis": fetch_arcgis, "socrata": fetch_socrata, "github": fetch_github}
 
 
 def standardize(gdf, source_id, src):
@@ -103,7 +151,7 @@ def build():
     for source_id, src in SOURCES.items():
         # Record one layer's error and keep checking the rest
         try:
-            raw, source_count, last_edit = fetch_arcgis(session, src["url"])
+            raw, source_count, last_edit = FETCHERS[src["type"]](session, src["url"])
             if raw.empty:
                 failures.append(f"{source_id}: the source returned no features")
                 continue

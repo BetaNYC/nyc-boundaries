@@ -1,8 +1,26 @@
 # One entry per boundary layer
-# url: the layer endpoint 
+# type: arcgis, socrata or github
+# url: the layer endpoint
 # nameCol (and nameAlt, if any): name the source fields copied into the table
 # unique: true when nameCol identifies one feature
 cd:
+  type: arcgis
   url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Community_Districts/FeatureServer/0
   nameCol: BoroCD
+  unique: true
+pp:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Police_Precincts/FeatureServer/0
+  nameCol: Precinct
+  unique: true
+ed:
+  type: arcgis
+  url: https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Election_Districts/FeatureServer/0
+  nameCol: ElectDist
+  unique: true
+dsny:
+  type: socrata
+  url: https://data.cityofnewyork.us/resource/i6mn-amj2
+  nameCol: district
+  nameAlt: districtcode
   unique: true
