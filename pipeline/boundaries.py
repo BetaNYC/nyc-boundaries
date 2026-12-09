@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import geopandas
+import pandas
 import psycopg
 import requests
 import yaml
@@ -104,13 +105,16 @@ FETCHERS = {"arcgis": fetch_arcgis, "socrata": fetch_socrata, "github": fetch_gi
 
 BOROUGH_CODES = {"Manhattan": "1", "Bronx": "2", "Brooklyn": "3", "Queens": "4", "Richmond": "5"}
 
+
+def whole_number_text(series):
+    """Turns "2.0", 2.0 or 2 into "2" and keeps missing values missing"""
+    return pandas.to_numeric(series).astype("Int64").astype("string")
+
+
 # Names built from several fields, in the borough-code-plus-number form community districts use
 DERIVED_NAMES = {
-    # nda arrives as "2.0"
-    # astype(str) also handles 2.0 or 2
-    "nda": lambda gdf: gdf["borough"].map(BOROUGH_CODES)
-    + gdf["nda"].astype(str).str.replace(".0", "", regex=False).str.zfill(2),
-    "mc": lambda gdf: gdf["BoroCode"].astype(str) + gdf["MuniCourt"],
+    "nda": lambda gdf: gdf["borough"].map(BOROUGH_CODES) + whole_number_text(gdf["nda"]).str.zfill(2),
+    "mc": lambda gdf: whole_number_text(gdf["BoroCode"]) + gdf["MuniCourt"],
 }
 
 

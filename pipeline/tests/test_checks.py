@@ -32,11 +32,20 @@ def test_excluded_features_are_dropped():
     assert out["nameCol"].tolist() == ["Chelsea"]
 
 
+def derived(source_id, **columns):
+    gdf = geopandas.GeoDataFrame(columns, geometry=[IN_NYC] * len(next(iter(columns.values()))))
+    return standardize(gdf, source_id, {})["nameCol"].tolist()
+
+
 def test_derived_names():
-    nda = geopandas.GeoDataFrame({"borough": ["Brooklyn", "Richmond"], "nda": ["2.0", "10.0"]}, geometry=[IN_NYC] * 2)
-    mc = geopandas.GeoDataFrame({"BoroCode": [1], "MuniCourt": ["05"]}, geometry=[IN_NYC])
-    assert standardize(nda, "nda", {})["nameCol"].tolist() == ["302", "510"]
-    # Socrata could start sending nda as a number
-    nda["nda"] = [2.0, 10.0]
-    assert standardize(nda, "nda", {})["nameCol"].tolist() == ["302", "510"]
-    assert standardize(mc, "mc", {})["nameCol"].tolist() == ["105"]
+    boroughs = ["Brooklyn", "Richmond"]
+    assert derived("nda", borough=boroughs, nda=["2.0", "10.0"]) == ["302", "510"]
+    assert derived("nda", borough=boroughs, nda=[2.0, 10.0]) == ["302", "510"]
+    assert derived("mc", BoroCode=[1, 2], MuniCourt=["05", "10"]) == ["105", "210"]
+
+
+def test_missing_parts_give_blank_names():
+    # A blank name fails check_source
+    assert derived("nda", borough=["Brooklyn", "Richmond"], nda=["2.0", None]) == ["302", ""]
+    # One missing BoroCode must not turn the others into "1.005"
+    assert derived("mc", BoroCode=[1, None], MuniCourt=["05", "10"]) == ["105", ""]
