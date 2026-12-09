@@ -2,11 +2,13 @@
 
 `build` fetches, standardizes and checks every layer in sources.yaml
 Any failed layer stops the build before it touches the database
+Then it rebuilds the staging schema and writes staging.build_manifest last
 """
 
 import json
-import os
+import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
@@ -15,11 +17,13 @@ import geopandas
 import pandas
 import psycopg
 import requests
+from psycopg.types.json import Jsonb
 import yaml
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 SOURCES = yaml.safe_load((Path(__file__).parent / "sources.yaml").read_text())
+BUILD_SQL = Path(__file__).parent / "sql" / "build.sql"
 
 # A box a little larger than the five boroughs (west, south, east, north)
 # A layer outside it was likely served in the wrong coordinate system
@@ -157,17 +161,52 @@ def check_source(gdf, source_id, src, fetched_count, source_count, public_count)
     return [f"{source_id}: {message}" for message in failures]
 
 
-def public_counts():
-    with psycopg.connect(os.environ["PG_DSN"]) as conn:
-        rows = conn.execute("SELECT id, count(*) FROM public.all_bounds_new GROUP BY id").fetchall()
-    return dict(rows)
+def connect():
+    # libpq reads PGHOST, PGDATABASE, PGUSER and PGPASSWORD from the environment
+    return psycopg.connect(autocommit=True)
+
+
+def counts_by_id(conn, schema):
+    return dict(conn.execute(f"SELECT id, count(*) FROM {schema}.all_bounds_new GROUP BY id").fetchall())
+
+
+def load(frames):
+    """Loads the standardized layers into a new staging.all_bounds_new"""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "all_bounds.geojson"
+        pandas.concat(frames).to_file(path, driver="GeoJSON")
+        subprocess.run(
+            # A schema-qualified name and no -overwrite
+            # Unqualified, -overwrite deletes public.all_bounds_new found on the search path
+            ["ogr2ogr", "-f", "PostgreSQL", "PG:", path, "-nln", "staging.all_bounds_new",
+             "-nlt", "MULTIPOLYGON", "-lco", "GEOMETRY_NAME=geom", "-lco", "FID=gid"],
+            check=True,
+        )
+
+
+def check_tables(conn, expected):
+    """Returns one message per failed check on the built staging tables
+
+    Row counts of the simplified tables are only logged
+    """
+    failures = []
+    loaded = counts_by_id(conn, "staging")
+    if loaded != expected:
+        wrong = sorted(set(loaded.items()) ^ set(expected.items()))
+        failures.append(f"staging.all_bounds_new counts differ from the fetched layers: {wrong}")
+    for table in ("all_bounds_new_simp", "all_intersections_new_simp"):
+        new, old = (conn.execute(f"SELECT count(*) FROM {schema}.{table}").fetchone()[0] for schema in ("staging", "public"))
+        if old and abs(new - old) > 0.2 * old:
+            print(f"warning: staging.{table} has {new} rows, public has {old}", file=sys.stderr)
+    return failures
 
 
 def build():
     session = make_session()
-    counts = public_counts()
+    with connect() as conn:
+        counts = counts_by_id(conn, "public")
     fetched_at = datetime.now(UTC).isoformat()
-    manifest, failures = [], []
+    manifest, failures, frames = [], [], []
     for source_id, src in SOURCES.items():
         # Record one layer's error and keep checking the rest
         try:
@@ -180,6 +219,7 @@ def build():
             failures.append(f"{source_id}: {error!r}")
             continue
         failures += check_source(gdf, source_id, src, len(raw), source_count, counts.get(source_id, 0))
+        frames.append(gdf)
         manifest.append(
             {
                 "id": source_id,
@@ -192,6 +232,18 @@ def build():
         print(f"{source_id}: {len(gdf)} features, last edited {last_edit}", file=sys.stderr)
     if failures:
         sys.exit("Build stopped. Nothing was loaded.\n" + "\n".join(failures))
+
+    with connect() as conn:
+        # old holds the same tables as the previous swap's dump in S3
+        conn.execute("DROP SCHEMA IF EXISTS old CASCADE; DROP SCHEMA IF EXISTS staging CASCADE; CREATE SCHEMA staging")
+        load(frames)
+        print("running sql/build.sql, about 20 minutes", file=sys.stderr)
+        conn.execute(BUILD_SQL.read_text())
+        failures = check_tables(conn, {entry["id"]: entry["count"] for entry in manifest})
+        if failures:
+            sys.exit("Build stopped. staging has no manifest, so it can't be swapped.\n" + "\n".join(failures))
+        conn.execute("CREATE TABLE staging.build_manifest (manifest jsonb NOT NULL)")
+        conn.execute("INSERT INTO staging.build_manifest VALUES (%s)", [Jsonb(manifest)])
     print(json.dumps(manifest, indent=2))
 
 

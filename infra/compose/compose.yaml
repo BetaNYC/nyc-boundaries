@@ -65,6 +65,22 @@ services:
       - caddy_data:/data
     mem_limit: 128m
 
+  # Runs only on demand: docker compose run --rm pipeline build
+  # deploy.sh never enables its profile
+  pipeline:
+    build: ../../pipeline
+    image: ghcr.io/betanyc/boundaries-pipeline:${IMAGE_TAG:-local}
+    profiles: [pipeline]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: boundariesmap
+      PGUSER: pipeline
+      PGPASSWORD: ${PIPELINE_DB_PASSWORD:?set in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+
   # --- Monitoring, Grafana reaches services by name rather than port.
   # Profile "monitoring": node-exporter and cAdvisor need a Linux host's mounts and cgroups, so these start
   # only where COMPOSE_PROFILES=monitoring (deploy.sh writes it on the server). Locally: --profile monitoring.
