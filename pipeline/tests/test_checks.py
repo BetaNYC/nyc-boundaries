@@ -36,4 +36,7 @@ def test_derived_names():
     nda = geopandas.GeoDataFrame({"borough": ["Brooklyn", "Richmond"], "nda": ["2.0", "10.0"]}, geometry=[IN_NYC] * 2)
     mc = geopandas.GeoDataFrame({"BoroCode": [1], "MuniCourt": ["05"]}, geometry=[IN_NYC])
     assert standardize(nda, "nda", {})["nameCol"].tolist() == ["302", "510"]
+    # Socrata could start sending nda as a number
+    nda["nda"] = [2.0, 10.0]
+    assert standardize(nda, "nda", {})["nameCol"].tolist() == ["302", "510"]
     assert standardize(mc, "mc", {})["nameCol"].tolist() == ["105"]

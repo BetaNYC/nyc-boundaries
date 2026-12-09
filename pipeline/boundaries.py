@@ -107,8 +107,9 @@ BOROUGH_CODES = {"Manhattan": "1", "Bronx": "2", "Brooklyn": "3", "Queens": "4",
 # Names built from several fields, in the borough-code-plus-number form community districts use
 DERIVED_NAMES = {
     # nda arrives as "2.0"
+    # astype(str) also handles 2.0 or 2
     "nda": lambda gdf: gdf["borough"].map(BOROUGH_CODES)
-    + gdf["nda"].str.replace(".0", "", regex=False).str.zfill(2),
+    + gdf["nda"].astype(str).str.replace(".0", "", regex=False).str.zfill(2),
     "mc": lambda gdf: gdf["BoroCode"].astype(str) + gdf["MuniCourt"],
 }
 
