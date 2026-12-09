@@ -102,6 +102,16 @@ def fetch_github(session, url):
 
 FETCHERS = {"arcgis": fetch_arcgis, "socrata": fetch_socrata, "github": fetch_github}
 
+BOROUGH_CODES = {"Manhattan": "1", "Bronx": "2", "Brooklyn": "3", "Queens": "4", "Richmond": "5"}
+
+# Names built from several fields, in the borough-code-plus-number form community districts use
+DERIVED_NAMES = {
+    # nda arrives as "2.0"
+    "nda": lambda gdf: gdf["borough"].map(BOROUGH_CODES)
+    + gdf["nda"].str.replace(".0", "", regex=False).str.zfill(2),
+    "mc": lambda gdf: gdf["BoroCode"].astype(str) + gdf["MuniCourt"],
+}
+
 
 def standardize(gdf, source_id, src):
     """Reduces a layer to id, nameCol, an optional nameAlt, and a valid geometry"""
@@ -109,7 +119,8 @@ def standardize(gdf, source_id, src):
         gdf = gdf.query(f"not ({src['exclude']})")
     out = geopandas.GeoDataFrame(geometry=gdf.geometry.make_valid(), crs="EPSG:4326")
     out["id"] = source_id
-    out["nameCol"] = gdf[src["nameCol"]].fillna("").astype(str)
+    names = DERIVED_NAMES[source_id](gdf) if source_id in DERIVED_NAMES else gdf[src["nameCol"]]
+    out["nameCol"] = names.fillna("").astype(str)
     if "nameAlt" in src:
         out["nameAlt"] = gdf[src["nameAlt"]].fillna("").astype(str)
     return out
