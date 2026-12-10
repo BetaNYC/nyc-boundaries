@@ -61,7 +61,7 @@ def test_dump_uploads_dump_and_manifest(monkeypatch):
         commands.append(args)
         Path(args[args.index("-f") + 1]).write_bytes(b"dump")
 
-    monkeypatch.setattr(boundaries, "connect", lambda: FakeConn(manifest=[{"id": "cd", "count": 71}]))
+    monkeypatch.setattr(boundaries, "connect", lambda: FakeConn(present=("build_manifest",), manifest=[{"id": "cd", "count": 71}]))
     monkeypatch.setattr(boundaries.boto3, "client", lambda service, region_name: s3)
     monkeypatch.setattr(boundaries.subprocess, "run", fake_pg_dump)
     boundaries.dump()
@@ -74,3 +74,17 @@ def test_dump_uploads_dump_and_manifest(monkeypatch):
     assert json_key == dump_key.removesuffix(".dump") + ".json"
     assert s3.uploads[dump_key] == (boundaries.DUMP_BUCKET, b"dump")
     assert json.loads(s3.uploads[json_key][1]) == [{"id": "cd", "count": 71}]
+
+
+def test_dump_refuses_an_unswapped_build(monkeypatch):
+    # After build and before swap, the manifest describes staging, not public
+    complete_build = ("build_manifest", *boundaries.CONTRACT_TABLES)
+    monkeypatch.setattr(boundaries, "connect", lambda: FakeConn(present=complete_build, manifest=[]))
+    with pytest.raises(SystemExit, match="Dump refused"):
+        boundaries.dump()
+
+
+def test_dump_refuses_without_a_manifest(monkeypatch):
+    monkeypatch.setattr(boundaries, "connect", lambda: FakeConn(present=()))
+    with pytest.raises(SystemExit, match="Dump refused"):
+        boundaries.dump()
