@@ -29,8 +29,7 @@ dist-ssr
 # Backend
 backend/venv/
 
-# Script venv
-scripts/.venv
+# Pipeline venv
 pipeline/.venv
 __pycache__/
 # roborev snapshots
