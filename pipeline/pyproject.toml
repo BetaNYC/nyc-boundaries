@@ -2,7 +2,13 @@
 name = "boundaries-pipeline"
 version = "0"
 requires-python = ">=3.12"
-dependencies = ["geopandas", "psycopg[binary]", "pyyaml", "requests"]
+dependencies = [
+    "boto3>=1.44.22",
+    "geopandas",
+    "psycopg[binary]",
+    "pyyaml",
+    "requests",
+]
 
 [dependency-groups]
 dev = ["pytest"]

@@ -3,6 +3,8 @@
 `build` fetches, standardizes and checks every layer in sources.yaml
 Any failed layer stops the build before it touches the database
 Then it rebuilds the staging schema and writes staging.build_manifest last
+`swap` moves a complete staging build into public, then runs `dump`
+`dump` uploads a pg_dump of the public tables and the manifest to S3
 """
 
 import json
@@ -13,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
+import boto3
 import geopandas
 import pandas
 import psycopg
@@ -24,6 +27,9 @@ from urllib3.util import Retry
 
 SOURCES = yaml.safe_load((Path(__file__).parent / "sources.yaml").read_text())
 BUILD_SQL = Path(__file__).parent / "sql" / "build.sql"
+SWAP_SQL = Path(__file__).parent / "sql" / "swap.sql"
+CONTRACT_TABLES = ("all_bounds_new", "all_bounds_new_simp", "all_intersections_new_simp")
+DUMP_BUCKET = "betanyc-boundaries-dumps"
 
 # A box a little larger than the five boroughs (west, south, east, north)
 # A layer outside it was likely served in the wrong coordinate system
@@ -247,8 +253,52 @@ def build():
     print(json.dumps(manifest, indent=2))
 
 
+def staging_tables(conn):
+    """Returns which of build_manifest and the contract tables exist in staging"""
+    names = ("build_manifest", *CONTRACT_TABLES)
+    return {name for name in names if conn.execute("SELECT to_regclass(%s)", [f"staging.{name}"]).fetchone()[0]}
+
+
+def require_manifest(conn):
+    """Exits unless staging holds a complete build
+
+    build writes staging.build_manifest only after every check passes
+    """
+    present = staging_tables(conn)
+    missing = [name for name in ("build_manifest", *CONTRACT_TABLES) if name not in present]
+    if missing:
+        sys.exit(f"Swap refused. staging has no {', '.join(missing)}. Run build first.")
+
+
+def swap():
+    with connect() as conn:
+        require_manifest(conn)
+        conn.execute(SWAP_SQL.read_text())
+    print("swapped staging into public", file=sys.stderr)
+    dump()
+
+
+def dump():
+    with connect() as conn:
+        # The manifest describes public only between a swap and the next build
+        # In that window staging holds the manifest and nothing else
+        if staging_tables(conn) != {"build_manifest"}:
+            sys.exit("Dump refused. staging.build_manifest doesn't describe public. Run dump after swap, before the next build.")
+        manifest = conn.execute("SELECT manifest FROM staging.build_manifest").fetchone()[0]
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    # The instance role supplies credentials
+    s3 = boto3.client("s3", region_name="us-east-1")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"{stamp}.dump"
+        tables = [arg for table in CONTRACT_TABLES for arg in ("-t", f"public.{table}")]
+        subprocess.run(["pg_dump", "-Fc", *tables, "-f", str(path)], check=True)
+        s3.upload_file(str(path), DUMP_BUCKET, f"boundaries/{stamp}.dump")
+    s3.put_object(Bucket=DUMP_BUCKET, Key=f"boundaries/{stamp}.json", Body=json.dumps(manifest, indent=2))
+    print(f"uploaded s3://{DUMP_BUCKET}/boundaries/{stamp}.dump and {stamp}.json", file=sys.stderr)
+
+
 if __name__ == "__main__":
-    commands = {"build": build}
+    commands = {"build": build, "swap": swap, "dump": dump}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         sys.exit(f"usage: boundaries.py {'|'.join(commands)}")
     commands[sys.argv[1]]()
