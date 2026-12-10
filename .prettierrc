@@ -1,9 +1,0 @@
-{
-  "extends": ["plugin:prettier/recommended"],
-  "semi": true,
-  "singleQuote": true,
-  "arrowParens": "avoid",
-  "bracketSpacing": true,
-  "tabWidth": 2,
-  "trailingComma": "none"
-}
