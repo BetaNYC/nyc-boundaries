@@ -30,8 +30,8 @@ pg_pool = ThreadedConnectionPool(
     host=os.environ.get("DB_HOST", "localhost")
 )
 
-# Enable CORS for local dev and production domain
-CORS(app, origins=["http://127.0.0.1:5173", "http://localhost:5173", "https://bm-api.beta.nyc", "https://beta.nyc", "https://boundaries.beta.nyc"])
+# Enable CORS for local dev, staging and production domains
+CORS(app, origins=["http://127.0.0.1:5173", "http://localhost:5173", "https://bm-api.beta.nyc", "https://beta.nyc", "https://boundaries.beta.nyc", "https://staging.boundaries.beta.nyc"])
 
 ### Fetch single boundary types
 # Execute SQL and return GeoJSON
