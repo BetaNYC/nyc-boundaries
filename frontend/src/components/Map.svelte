@@ -7,8 +7,11 @@
     showSupabaseConnectionErrorPopup
   } from '../stores';
   import type { Feature } from 'geojson';
-  import mapboxgl from 'mapbox-gl';
-  import 'mapbox-gl/dist/mapbox-gl.css';
+  import * as maplibregl from 'maplibre-gl';
+  import 'maplibre-gl/dist/maplibre-gl.css';
+  import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+  import { Protocol } from 'pmtiles';
+  import mapTokens from '../styles/map-tokens.js';
   import { layers } from '../assets/boundaries';
   import * as turf from '@turf/turf';
   import {
@@ -18,18 +21,21 @@
     zoomToBound
   } from '../helpers/helpers';
 
-  let map: mapboxgl.Map;
+  let map: maplibregl.Map;
   let isSourceLoaded = false;
   let prevLayerId: string | null = null;
   let prevDistrictId: string | null = null;
 
-  mapboxgl.accessToken =
-    'pk.eyJ1IjoiYmV0YW55YyIsImEiOiJhdEk0RmZ3In0.z3ayA_ZWlFP7Co7h-T-6WQ';
+  // For MapLibre to find its worker
+  maplibregl.setWorkerUrl(maplibreWorkerUrl);
+  // The basemap's tiles are PMTiles files, read with range requests
+  maplibregl.addProtocol('pmtiles', new Protocol().tile);
 
   function initMap(container: any) {
-    map = new mapboxgl.Map({
+    map = new maplibregl.Map({
       container,
-      style: 'mapbox://styles/betanyc/cmg9rchji006d01qwhyjpftbp',
+      // Switch to Beta's self-hosted basemap
+      style: 'https://basemap.beta.nyc/style.json',
       minZoom: 9,
       maxZoom: 16,
       maxBounds: [
@@ -40,7 +46,7 @@
     });
 
     map.addControl(
-      new mapboxgl.NavigationControl({ showCompass: false }),
+      new maplibregl.NavigationControl({ showCompass: false }),
       'bottom-right'
     );
 
@@ -128,17 +134,18 @@
           type: 'geojson',
           data: {
             type: 'FeatureCollection',
-            features: data.features.map((feature: Feature) => {
-              feature.geometry = {
+            // MapLibre reads the polygon source's data after this runs
+            features: data.features.map((feature: Feature) => ({
+              ...feature,
+              geometry: {
                 type: 'Point',
                 coordinates: findPolylabel(feature)
-              };
-              return feature;
-            })
+              }
+            }))
           }
         });
 
-      $mapStore.on('sourcedata', (source: mapboxgl.MapSourceDataEvent) => {
+      $mapStore.on('sourcedata', (source: maplibregl.MapSourceDataEvent) => {
         if (source.sourceId === boundaryId && source.isSourceLoaded) {
           const features = map?.querySourceFeatures(boundaryId);
           isSourceLoaded = !!features?.length;
@@ -153,12 +160,12 @@
           type: 'fill',
           source: boundaryId,
           paint: {
-            'fill-color': '#2463eb',
-            'fill-opacity': [
+            // Each fill token carries its own opacity
+            'fill-color': [
               'case',
               ['boolean', ['feature-state', 'selected'], false],
-              0.2,
-              0.05
+              mapTokens.boundary.fill.selected,
+              mapTokens.boundary.fill.default
             ]
           }
         })
@@ -167,7 +174,7 @@
           type: 'line',
           source: boundaryId,
           paint: {
-            'line-color': '#2463eb',
+            'line-color': mapTokens.boundary.stroke,
             'line-width': [
               'case',
               [
@@ -175,8 +182,8 @@
                 ['boolean', ['feature-state', 'hover'], false],
                 ['boolean', ['feature-state', 'selected'], false]
               ],
-              2,
-              1
+              mapTokens.boundary['stroke-width'].active,
+              mapTokens.boundary['stroke-width'].default
             ]
           }
         })
@@ -185,22 +192,24 @@
           type: 'symbol',
           source: `${boundaryId}-centerpoints`,
           paint: {
-            'text-color': '#2463eb',
-            'text-halo-color': 'rgba(255,255,255,0.9)',
-            'text-halo-width': 2
+            'text-color': mapTokens.boundary.label.text,
+            'text-halo-color': mapTokens.boundary.label.halo,
+            'text-halo-width': mapTokens.boundary.label['halo-width']
           },
           layout: {
             'text-field': ['get', 'namecol'],
+            // The basemap serves glyphs for its own fonts only
+            'text-font': ['AUTHENTIC Sans Pro 90'],
             'text-size': ['interpolate', ['linear'], ['zoom'], 11, 12.5, 32, 60]
           }
         });
 
-      const popup = new mapboxgl.Popup({
+      const popup = new maplibregl.Popup({
         closeButton: false,
         closeOnClick: false
       });
 
-      $mapStore.on('mousemove', `${boundaryId}-layer`, (e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) => {
+      $mapStore.on('mousemove', `${boundaryId}-layer`, (e: maplibregl.MapLayerMouseEvent) => {
         $mapStore.getCanvas().style.cursor = 'pointer';
 
         if (e.features) {
@@ -251,7 +260,7 @@
         popup.remove();
       });
 
-      $mapStore.on('click', `${boundaryId}-layer`, (e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) => {
+      $mapStore.on('click', `${boundaryId}-layer`, (e: maplibregl.MapLayerMouseEvent) => {
         if (e.features) {
           zoomToBound($mapStore, turf.bbox(e.features[0]));
           onDistrictChange(e.features[0].properties?.namecol, true);
@@ -306,4 +315,4 @@
   $: isSourceLoaded && onDistrictChange($selectedDistrict);
 </script>
 
-<div id="map" class="flex-1 h-full" use:initMap />
+<div id="map" class="flex-1 h-full" use:initMap></div>

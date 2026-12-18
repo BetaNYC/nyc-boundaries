@@ -8,6 +8,7 @@
   import { layers } from '../../assets/boundaries';
   import DistrictLink from './DistrictLink.svelte';
   import DistrictCopyClipboard from './DistrictCopyClipboard.svelte';
+  import mapTokens from '../../styles/map-tokens.js';
   import type { Feature } from 'geojson';
 
   import Loader from '../Loader.svelte';
@@ -27,8 +28,7 @@
         type: 'fill',
         source: 'intersecting-layer',
         paint: {
-          'fill-color': '#dd2727',
-          'fill-opacity': 0.2
+          'fill-color': mapTokens.overlap.fill
         }
       });
 
@@ -37,8 +37,8 @@
         type: 'line',
         source: 'intersecting-layer',
         paint: {
-          'line-color': '#bc0000',
-          'line-width': 2
+          'line-color': mapTokens.overlap.stroke,
+          'line-width': mapTokens.boundary['stroke-width'].active
         }
       });
     }
