@@ -1,3 +1,27 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Family name matches --cil-core-font-family-sans */
+/* Served from the basemap host to keep the font files out of this repo */
+@font-face {
+  font-family: 'AUTHENTIC Sans Pro';
+  src: url('https://basemap.beta.nyc/webfonts/authentic-sans-pro-90.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AUTHENTIC Sans Pro';
+  src: url('https://basemap.beta.nyc/webfonts/authentic-sans-pro-130.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+body {
+  font-family: var(--cil-core-font-family-sans), sans-serif;
+  color: var(--cil-color-text-default);
+  background: var(--cil-color-surface-default);
+}
