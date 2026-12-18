@@ -319,7 +319,12 @@
   $: if ($mapStore) {
     $selectedBoundaryMap ? showMap($selectedBoundaryMap) : clearMap();
   }
-  $: isSourceLoaded && onDistrictChange($selectedDistrict);
+  // Also runs on a boundary change
+  // A district ID can repeat across boundary types
+  $: {
+    $selectedBoundaryMap;
+    if (isSourceLoaded) onDistrictChange($selectedDistrict);
+  }
 </script>
 
 <div id="map" class="flex-1 h-full" use:initMap />
