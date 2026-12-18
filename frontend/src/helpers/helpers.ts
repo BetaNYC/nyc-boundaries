@@ -45,36 +45,6 @@ export function sortedDistricts(features: Feature[]) {
   );
 }
 
-export function getDistrictFromSource(
-  map: mapboxgl.Map,
-  sourceId: string,
-  districtId: string
-) {
-  // Union the features with districtId into one
-  // This fixes later zoom issues
-  // https://stackoverflow.com/questions/46511688/wrong-geometry-with-mapbox-queryrenderedfeatures
-  let features = map.querySourceFeatures(sourceId, {
-    filter: ['==', 'namecol', districtId]
-  });
-
-  const mergedFeature = features.reduce((polygon, feature) => {
-    if (polygon) {
-      return turf.union(polygon, feature.toJSON().geometry);
-    } else {
-      return feature.toJSON().geometry;
-    }
-  }, null);
-
-  if (mergedFeature) {
-    return mergedFeature;
-  } else {
-    // Fallback
-    features = map.querySourceFeatures(sourceId);
-    let district = features.find(i => i.properties?.namecol === districtId);
-    return district;
-  }
-}
-
 export function zoomToBound(map: mapboxgl.Map, bounds: turf.BBox) {
   // Turf's bbox can return either Box2D (4-item array) or Box3D (6-item array)
   // fitBounds() only accepts a 4-item array
