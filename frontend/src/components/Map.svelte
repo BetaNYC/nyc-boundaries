@@ -6,7 +6,7 @@
     hoveredDistrictId,
     showSupabaseConnectionErrorPopup
   } from '../stores';
-  import type { Feature } from 'geojson';
+  import type { Feature, FeatureCollection } from 'geojson';
   import mapboxgl from 'mapbox-gl';
   import 'mapbox-gl/dist/mapbox-gl.css';
   import { layers } from '../assets/boundaries';
@@ -14,14 +14,15 @@
   import {
     defaultZoom,
     findPolylabel,
-    getDistrictFromSource,
     zoomToBound
   } from '../helpers/helpers';
 
   let map: mapboxgl.Map;
-  let isSourceLoaded = false;
   let prevLayerId: string | null = null;
   let prevDistrictId: string | null = null;
+  let prevSourceId: string | null = null;
+  // Fetched boundary data by boundary type
+  const sourceData: Record<string, FeatureCollection> = {};
 
   mapboxgl.accessToken =
     'pk.eyJ1IjoiYmV0YW55YyIsImEiOiJhdEk0RmZ3In0.z3ayA_ZWlFP7Co7h-T-6WQ';
@@ -118,6 +119,8 @@
         return; // Exit if data couldn't be fetched/parsed
       }
 
+      sourceData[boundaryId] = data;
+
       $mapStore
         .addSource(boundaryId, {
           type: 'geojson',
@@ -128,22 +131,22 @@
           type: 'geojson',
           data: {
             type: 'FeatureCollection',
-            features: data.features.map((feature: Feature) => {
-              feature.geometry = {
+            // New objects keep sourceData's polygons intact
+            features: data.features.map((feature: Feature) => ({
+              ...feature,
+              geometry: {
                 type: 'Point',
                 coordinates: findPolylabel(feature)
-              };
-              return feature;
-            })
+              }
+            }))
           }
         });
 
-      $mapStore.on('sourcedata', (source: mapboxgl.MapSourceDataEvent) => {
-        if (source.sourceId === boundaryId && source.isSourceLoaded) {
-          const features = map?.querySourceFeatures(boundaryId);
-          isSourceLoaded = !!features?.length;
-        }
-      });
+      // The user picked another boundary type while this one was loading
+      if (boundaryId !== $selectedBoundaryMap) return;
+
+      // A district chosen while this data was loading has had no fly-to or selected state yet
+      onDistrictChange($selectedDistrict);
     }
 
     if ($mapStore) {
@@ -267,10 +270,11 @@
     districtId: string | null,
     interactionFromClick: boolean = false
   ) {
-    // Remove existing clicked states
-    if (prevDistrictId && $selectedBoundaryMap) {
-      $mapStore?.setFeatureState(
-        { source: $selectedBoundaryMap, id: prevDistrictId },
+    // Clears the previous district on the source it was selected in
+    // The boundary type may have changed since
+    if (prevDistrictId && prevSourceId && $mapStore?.getSource(prevSourceId)) {
+      $mapStore.setFeatureState(
+        { source: prevSourceId, id: prevDistrictId },
         { selected: false }
       );
     }
@@ -279,15 +283,21 @@
 
     // Fetch bbox from districtId and fly to it
     // A click has already flown in before this runs
-    if ($mapStore && $selectedBoundaryMap && $selectedDistrict) {
+    if (
+      $mapStore &&
+      $selectedBoundaryMap &&
+      $selectedDistrict &&
+      sourceData[$selectedBoundaryMap]
+    ) {
       if (!interactionFromClick) {
-        const feature = getDistrictFromSource(
-          $mapStore,
-          $selectedBoundaryMap,
-          $selectedDistrict
+        const features = sourceData[$selectedBoundaryMap].features.filter(
+          feature => feature.properties?.namecol === $selectedDistrict
         );
-        if (feature) {
-          zoomToBound($mapStore, turf.bbox(feature));
+        if (features.length) {
+          zoomToBound(
+            $mapStore,
+            turf.bbox({ type: 'FeatureCollection', features })
+          );
         }
       }
 
@@ -298,12 +308,18 @@
     }
 
     prevDistrictId = $selectedDistrict;
+    prevSourceId = $selectedBoundaryMap;
   }
 
   $: if ($mapStore) {
     $selectedBoundaryMap ? showMap($selectedBoundaryMap) : clearMap();
   }
-  $: isSourceLoaded && onDistrictChange($selectedDistrict);
+  // Also runs on a boundary change
+  // A district ID can repeat across boundary types
+  $: {
+    $selectedBoundaryMap;
+    onDistrictChange($selectedDistrict);
+  }
 </script>
 
 <div id="map" class="flex-1 h-full" use:initMap />
