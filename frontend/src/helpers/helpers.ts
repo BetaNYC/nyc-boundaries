@@ -1,10 +1,11 @@
 import polylabel from '@mapbox/polylabel';
 import type { Feature, Position } from 'geojson';
 import * as turf from '@turf/turf';
-import type mapboxgl from 'mapbox-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { contextMenuState } from '../stores';
 
-export const defaultZoom: Partial<mapboxgl.MapboxOptions> = {
+// Plain values, so both the Map constructor and flyTo accept them
+export const defaultZoom: { zoom: number; center: [number, number] } = {
   zoom: 9.6,
   center: [-73.97647401326105, 40.70792852402042]
 };
@@ -46,7 +47,7 @@ export function sortedDistricts(features: Feature[]) {
 }
 
 export function getDistrictFromSource(
-  map: mapboxgl.Map,
+  map: maplibregl.Map,
   sourceId: string,
   districtId: string
 ) {
@@ -75,7 +76,7 @@ export function getDistrictFromSource(
   }
 }
 
-export function zoomToBound(map: mapboxgl.Map, bounds: turf.BBox) {
+export function zoomToBound(map: maplibregl.Map, bounds: turf.BBox) {
   // Turf's bbox can return either Box2D (4-item array) or Box3D (6-item array)
   // fitBounds() only accepts a 4-item array
   // See https://github.com/Turfjs/turf/issues/1807
@@ -88,12 +89,12 @@ export function zoomToBound(map: mapboxgl.Map, bounds: turf.BBox) {
   });
 }
 
-export function resetZoom(map: mapboxgl.Map) {
+export function resetZoom(map: maplibregl.Map) {
   map.flyTo(defaultZoom);
 }
 
 export function attachContextMenuToMarker(
-  marker: mapboxgl.Marker,
+  marker: maplibregl.Marker,
   getCoordinates: () => { lng: number; lat: number }
 ): () => void {
   const element = marker.getElement();

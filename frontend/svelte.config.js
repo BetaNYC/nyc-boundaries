@@ -1,6 +1,6 @@
-import sveltePreprocess from 'svelte-preprocess'
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 export default {
-  // Preprocessor options: https://github.com/sveltejs/svelte-preprocess
-  preprocess: sveltePreprocess()
-}
+  // TypeScript in <script lang="ts">
+  preprocess: vitePreprocess()
+};

@@ -10,6 +10,7 @@
     {#if onBack}
       <button
         on:click={onBack}
+        aria-label="Back"
         class="w-8 h-8 mr-2 -ml-1 text-lg flex justify-center items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800"
       >
         <svg

@@ -1,6 +1,7 @@
 <script lang="ts">
   import AutoComplete from 'simple-svelte-autocomplete';
-  import mapboxgl from 'mapbox-gl';
+  import * as maplibregl from 'maplibre-gl';
+  import mapTokens from '../styles/map-tokens.js';
   import { format_address } from '../assets/boundaries/format';
   import { attachContextMenuToMarker } from '../helpers/helpers';
   import {
@@ -55,7 +56,7 @@
       }
       if ($addressMarker) $addressMarker.remove();
       if ($coordinatesMarker) $coordinatesMarker.remove();
-      $addressMarker = new mapboxgl.Marker({ color: '#2463eb' })
+      $addressMarker = new maplibregl.Marker({ color: mapTokens.boundary.stroke })
         .setLngLat(e.coords)
         .addTo($mapStore);
 
