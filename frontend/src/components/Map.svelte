@@ -18,7 +18,6 @@
   } from '../helpers/helpers';
 
   let map: mapboxgl.Map;
-  let isSourceLoaded = false;
   let prevLayerId: string | null = null;
   let prevDistrictId: string | null = null;
   let prevSourceId: string | null = null;
@@ -143,12 +142,8 @@
           }
         });
 
-      $mapStore.on('sourcedata', (source: mapboxgl.MapSourceDataEvent) => {
-        if (source.sourceId === boundaryId && source.isSourceLoaded) {
-          const features = map?.querySourceFeatures(boundaryId);
-          isSourceLoaded = !!features?.length;
-        }
-      });
+      // The user picked another boundary type while this one was loading
+      if (boundaryId !== $selectedBoundaryMap) return;
 
       // A district chosen while this data was loading has had no fly-to or selected state yet
       onDistrictChange($selectedDistrict);
@@ -323,7 +318,7 @@
   // A district ID can repeat across boundary types
   $: {
     $selectedBoundaryMap;
-    if (isSourceLoaded) onDistrictChange($selectedDistrict);
+    onDistrictChange($selectedDistrict);
   }
 </script>
 
