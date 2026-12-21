@@ -60,6 +60,8 @@
   });
 
   async function search(text: string) {
+    // A delayed search for text the field no longer holds is dropped
+    if (text !== query) return;
     const request = ++latest;
     if (!text.trim()) {
       suggestions = [];
@@ -73,7 +75,8 @@
       );
       const json = await response.json();
       // A slower answer to an older query must not replace newer suggestions
-      if (request !== latest) return;
+      // Nor may an answer for text the field no longer holds
+      if (request !== latest || text !== query) return;
       suggestions = json.features.map((feature: any) => {
         const p = feature.properties;
         return {
@@ -87,7 +90,7 @@
         ? `${suggestions.length} addresses found`
         : 'No addresses found';
     } catch {
-      if (request !== latest) return;
+      if (request !== latest || text !== query) return;
       suggestions = [];
       status = "Addresses didn't load";
     }
@@ -101,6 +104,7 @@
     query = suggestion.name;
     open = false;
     status = '';
+    suggestions = [];
 
     selectedAddress.set({ name: suggestion.name, coords: suggestion.coords });
     selectedCoordinates.set(null);
