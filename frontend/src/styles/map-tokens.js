@@ -17,9 +17,9 @@ export default {
     }
   },
   "jurisdiction": {
-    "federal": "rgb(140, 108, 193)",
-    "municipal": "rgb(12, 146, 147)",
-    "state": "rgb(183, 145, 57)"
+    "federal": "rgb(191, 10, 48)",
+    "municipal": "rgb(247, 99, 0)",
+    "state": "rgb(0, 45, 114)"
   },
   "layer": {
     "bid": "rgb(67, 151, 67)",

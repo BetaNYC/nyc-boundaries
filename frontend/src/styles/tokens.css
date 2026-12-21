@@ -52,12 +52,15 @@
   --cil-core-color-neutral-500: rgb(54.118% 54.118% 54.118%);
   --cil-core-color-neutral-700: rgb(34.902% 34.902% 34.902%);
   --cil-core-color-neutral-950: rgb(3.9216% 3.9216% 3.9216%);
+  --cil-core-color-nyc-orange: rgb(96.863% 38.824% 0%);
+  --cil-core-color-nys-blue: rgb(0% 17.647% 44.706%);
   --cil-core-color-overlap-red: rgb(86.667% 15.294% 15.294%);
   --cil-core-color-overlap-red-dark: rgb(73.725% 0% 0%);
   --cil-core-color-postit: rgb(100% 98.039% 74.51%);
   --cil-core-color-red-100: rgb(97.255% 90.588% 89.412%);
   --cil-core-color-red-700: rgb(64.314% 13.725% 19.216%);
   --cil-core-color-scrim: rgb(3.9216% 3.9216% 3.9216% / 0.2);
+  --cil-core-color-us-red: rgb(74.902% 3.9216% 18.824%);
   --cil-core-font-family-mono: NewComputerModernMono10;
   --cil-core-font-family-sans: AUTHENTIC Sans Pro;
   --cil-core-font-letter-spacing-app-title: -0.2px;
@@ -208,12 +211,12 @@
   --cil-map-boundary-stroke: rgb(14.118% 38.824% 92.157%);
   --cil-map-boundary-stroke-width-active: 2px;
   --cil-map-boundary-stroke-width-default: 1px;
-  /* Placeholder until the jurisdiction palette is chosen */
-  --cil-map-jurisdiction-federal: rgb(54.902% 42.353% 75.686%);
-  /* Placeholder until the jurisdiction palette is chosen */
-  --cil-map-jurisdiction-municipal: rgb(4.7059% 57.255% 57.647%);
-  /* Placeholder until the jurisdiction palette is chosen */
-  --cil-map-jurisdiction-state: rgb(71.765% 56.863% 22.353%);
+  /* Federal boundary types in the legend key (D22). US flag red */
+  --cil-map-jurisdiction-federal: rgb(74.902% 3.9216% 18.824%);
+  /* Municipal boundary types in the legend key (D22). NYC flag orange, darkened to 3:1 on color/surface/default */
+  --cil-map-jurisdiction-municipal: rgb(96.863% 38.824% 0%);
+  /* State boundary types in the legend key (D22). New York State flag blue */
+  --cil-map-jurisdiction-state: rgb(0% 17.647% 44.706%);
   --cil-map-layer-bid: rgb(26.275% 59.216% 26.275%);
   --cil-map-layer-cc: rgb(84.314% 88.627% 55.686%);
   --cil-map-layer-cd: rgb(84.314% 88.627% 55.686%);

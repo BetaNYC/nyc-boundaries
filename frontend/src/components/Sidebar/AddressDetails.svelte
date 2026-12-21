@@ -1,7 +1,6 @@
 <script lang="ts">
   import SidebarHeader from './SidebarHeader.svelte';
   import {
-    addressMarker,
     selectedAddress,
     mapStore,
     showSupabaseConnectionErrorPopup
@@ -41,7 +40,6 @@
 
   function handleBack() {
     selectedAddress.set(null);
-    $addressMarker.remove();
     resetZoom($mapStore);
   }
 

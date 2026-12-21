@@ -59,13 +59,4 @@
     background-color: currentColor;
     mask: url('../../assets/icons/open-in-new.svg') center / contain no-repeat;
   }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 </style>
