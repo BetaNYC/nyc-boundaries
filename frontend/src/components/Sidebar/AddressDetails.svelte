@@ -1,13 +1,7 @@
 <script lang="ts">
-  import SidebarHeader from './SidebarHeader.svelte';
-  import {
-    selectedAddress,
-    mapStore,
-    showSupabaseConnectionErrorPopup
-  } from '../../stores';
+  import { selectedAddress, showSupabaseConnectionErrorPopup } from '../../stores';
   import OverlapList from './OverlapList.svelte';
   import type { Feature } from 'geojson';
-  import { resetZoom } from '../../helpers/helpers';
 
   let districtsIntersectingAddress: Feature[];
   let isLoading = false;
@@ -38,11 +32,6 @@
       });
   }
 
-  function handleBack() {
-    selectedAddress.set(null);
-    resetZoom($mapStore);
-  }
-
   $: $selectedAddress &&
     queryAllDistrictsForCoordinates(
       $selectedAddress.coords[0],
@@ -50,10 +39,10 @@
     );
 </script>
 
-<SidebarHeader
-  title={$selectedAddress ? $selectedAddress.name : 'Loading&hellip;'}
-  onBack={handleBack}
+<p class="place" id="panel-title" tabindex="-1" data-panel-focus>{$selectedAddress?.name}</p>
+<OverlapList
+  districts={districtsIntersectingAddress}
+  {isLoading}
+  loadingText="Finding the boundaries at this address…"
 />
-<div class="py-2">
-  <OverlapList districts={districtsIntersectingAddress} {isLoading} />
-</div>
+

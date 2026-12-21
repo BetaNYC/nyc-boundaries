@@ -35,3 +35,23 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The panel's place row: an address or coordinates, 4px above the Overlaps title */
+.place {
+  flex: none;
+  padding-bottom: var(--cil-space-100);
+  font-size: var(--cil-core-font-size-12);
+  line-height: var(--cil-core-font-line-height-12);
+  color: var(--cil-color-text-default);
+  text-box: trim-both cap alphabetic;
+}
+
+/* The panel's loading and no-match text */
+.message {
+  flex: none;
+  padding: var(--cil-space-100) 0;
+  font-size: var(--cil-core-font-size-12);
+  line-height: var(--cil-core-font-line-height-12);
+  color: var(--cil-color-text-secondary);
+  text-box: trim-both cap alphabetic;
+}
