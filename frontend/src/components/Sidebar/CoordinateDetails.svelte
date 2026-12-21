@@ -103,6 +103,8 @@
 
       $mapStore.once('click', pick);
     } else {
+      // Picking can end without a click, such as on Back
+      $mapStore.off('click', pick);
       $mapStore.getCanvas().style.cursor = '';
     }
   }
