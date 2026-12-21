@@ -100,10 +100,11 @@
     min-width: 0;
   }
 
+  /* Cards grow to 288px, where a 6th 238px column would fit */
   .grid {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 238px;
+    grid-auto-columns: minmax(238px, 288px);
     column-gap: var(--cil-space-300);
   }
 
