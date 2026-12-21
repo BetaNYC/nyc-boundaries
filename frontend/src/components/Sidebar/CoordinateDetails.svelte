@@ -81,20 +81,27 @@
     }));
   }
 
-  // Leaving the coordinates view by any route removes its marker
+  function pick(e: maplibregl.MapMouseEvent) {
+    selectedCoordinates.set(e.lngLat);
+    isSelectingCoordinates.set(false);
+  }
+
+  // Leaving the coordinates view by any route removes its marker and ends picking
   onDestroy(() => {
     if (cleanupContextMenu) cleanupContextMenu();
     if ($coordinatesMarker) $coordinatesMarker.remove();
+    if ($mapStore) {
+      $mapStore.off('click', pick);
+      $mapStore.getCanvas().style.cursor = '';
+    }
+    isSelectingCoordinates.set(false);
   });
 
   $: if ($mapStore) {
     if ($isSelectingCoordinates) {
       $mapStore.getCanvas().style.cursor = 'crosshair';
 
-      $mapStore.once('click', (e: maplibregl.MapMouseEvent) => {
-        selectedCoordinates.set(e.lngLat);
-        isSelectingCoordinates.set(false);
-      });
+      $mapStore.once('click', pick);
     } else {
       $mapStore.getCanvas().style.cursor = '';
     }
