@@ -4,7 +4,6 @@
   import mapTokens from '../styles/map-tokens.js';
   import { format_address } from '../assets/boundaries/format';
   import { attachContextMenuToMarker } from '../helpers/helpers';
-  import { debounce } from '../helpers/debounce';
   import {
     mapStore,
     addressMarker,
@@ -98,9 +97,17 @@
     open = suggestions.length > 0;
   }
 
-  const searchSoon = debounce(search, 200);
+  let timer: ReturnType<typeof setTimeout>;
+
+  function searchSoon(text: string) {
+    clearTimeout(timer);
+    timer = setTimeout(() => search(text), 200);
+  }
 
   function choose(suggestion: Suggestion) {
+    // Searches started before the choice can't reopen the list
+    clearTimeout(timer);
+    latest++;
     query = suggestion.name;
     open = false;
     status = '';
