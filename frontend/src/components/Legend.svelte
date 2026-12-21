@@ -4,7 +4,7 @@
 
   const ids = Object.keys(layers);
   const ITEM_WIDTH = 238;
-  const GAP = 12;
+  const GAP = 8;
 
   let width = $state(0);
   let selected = $derived($selectedBoundaryMap ? layers[$selectedBoundaryMap] : undefined);
@@ -68,7 +68,8 @@
   /* Six rows tall, whether or not a type is selected */
   .legend {
     display: flex;
-    gap: var(--cil-space-600);
+    /* 232px description and 40px gap start the cards at the panel's right edge, 272px in */
+    gap: var(--cil-space-1000);
     min-height: calc(6 * var(--cil-size-target-sm));
     margin-top: var(--cil-space-400);
   }
@@ -100,12 +101,12 @@
     min-width: 0;
   }
 
-  /* Cards grow to 288px, where a 6th 238px column would fit */
+  /* Cards grow to 287px, where a 6th 238px column would fit */
   .grid {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(238px, 288px);
-    column-gap: var(--cil-space-300);
+    grid-auto-columns: minmax(238px, 287px);
+    column-gap: var(--cil-space-200);
   }
 
   .item {

@@ -3,18 +3,57 @@
     mapStore,
     selectedBoundaryMap,
     selectedDistrict,
-    selectedCoordinates
+    selectedCoordinates,
+    toast
   } from '../../stores';
   import { layers } from '../../assets/boundaries';
-  import DistrictLink from './DistrictLink.svelte';
-  import DistrictCopyClipboard from './DistrictCopyClipboard.svelte';
+  import { groupOverlaps, clipboardText } from '../../helpers/overlaps';
   import mapTokens from '../../styles/map-tokens.js';
   import type { Feature } from 'geojson';
+  import Button from '../../lib/cil/Button.svelte';
+  import ListGroup from '../../lib/cil/ListGroup.svelte';
+  import ListRow from '../../lib/cil/ListRow.svelte';
+  import SortHeader, { type SortKey, type SortDirection } from '../../lib/cil/SortHeader.svelte';
+  import { scrollbarWidth } from '../../helpers/scrollbarWidth';
 
-  import Loader from '../Loader.svelte';
+  let {
+    districts,
+    isLoading,
+    loadingText,
+    sortable = false
+  }: {
+    districts: Feature[] | undefined;
+    isLoading: boolean;
+    loadingText: string;
+    sortable?: boolean;
+  } = $props();
 
-  export let districts: Feature[];
-  export let isLoading: boolean;
+  let key: SortKey = $state('name');
+  let direction: SortDirection = $state('ascending');
+  let announcement = $state('');
+
+  // Copy reads the same groups: the clipboard matches the panel
+  let groups = $derived(groupOverlaps(districts ?? [], $selectedBoundaryMap, key, direction));
+
+  function sort(k: SortKey) {
+    if (k === key) direction = direction === 'ascending' ? 'descending' : 'ascending';
+    else {
+      key = k;
+      direction = 'ascending';
+    }
+    announcement = `Sorted by ${k}, ${direction}`;
+  }
+
+  function copy() {
+    navigator.clipboard
+      .writeText(clipboardText(groups))
+      .then(() => toast.set({ message: 'Overlaps copied to clipboard' }));
+  }
+
+  function percent(feature: Feature) {
+    const pct = feature.properties?.intersection_pct;
+    return pct === undefined || pct === null ? undefined : `${Number(pct).toFixed(1)}%`;
+  }
 
   function showIntersectingDistrict(feature: Feature) {
     if (!$mapStore.getSource('intersecting-layer')) {
@@ -22,7 +61,6 @@
         type: 'geojson',
         data: feature
       });
-
       $mapStore.addLayer({
         id: 'intersecting-layer',
         type: 'fill',
@@ -31,7 +69,6 @@
           'fill-color': mapTokens.overlap.fill
         }
       });
-
       $mapStore.addLayer({
         id: 'intersecting-stroke-layer',
         type: 'line',
@@ -55,48 +92,78 @@
 </script>
 
 {#if isLoading || !districts}
-  <div class="px-4">
-    <Loader />
-  </div>
+  <p class="message">{loadingText}</p>
 {:else if districts.length === 0}
-  <div class="px-4">
-    Couldn't load any districts. {$selectedCoordinates &&
-      'Make sure you select coordinates within NYC.'}
-  </div>
+  <p class="message">
+    Couldn't load any districts. {$selectedCoordinates
+      ? 'Make sure you select coordinates within NYC.'
+      : ''}
+  </p>
 {:else}
-  <div class="flex items-ceter place-content-between">
-    <h3 class="block text-lg mb-2 px-4 text-black-600 font-medium">Overlaps</h3>
-    <DistrictCopyClipboard {layers} {districts} />
+  <div class="title-row">
+    <h2 class="title">Overlaps</h2>
+    <Button onclick={copy}>Copy to clipboard</Button>
   </div>
-  {#each Object.entries(layers).filter(([key, _]) => key !== $selectedBoundaryMap) as [key, value]}
-    {#if districts.filter(district => district.properties?.id === key).length}
-      <div class="mb-1 w-full">
-        <div class="block text-sm text-gray-600 pt-1.5 px-4">
-          {#if districts.filter(district => district.properties?.id === key).length <= 1}
-            {value.name}
-          {:else}
-            {value.name_plural}
-          {/if}
-        </div>
-        <div class="w-full">
-          {#each districts.filter(district => district.properties?.id === key) as district}
-            <DistrictLink
-              onMouseOver={() => showIntersectingDistrict(district)}
-              onMouseOut={() => hideIntersectingDistrict()}
-              onClick={() => {
-                $selectedBoundaryMap = district.properties?.id;
-                $selectedDistrict = district.properties?.namecol;
-                hideIntersectingDistrict();
-              }}
-              icon={layers[district.properties?.id].icon}
-              nameCol={district.properties?.namecol}
-              intersection_pct={district.properties?.intersection_pct}
-              formatContent={layers[district.properties?.id].formatContent}
-              formatUrl={layers[district.properties?.id].formatUrl}
-            />
-          {/each}
-        </div>
-      </div>
-    {/if}
-  {/each}
+  <div class="divider" aria-hidden="true"></div>
+  {#if sortable}
+    <SortHeader {key} {direction} onsort={sort} />
+    <div class="divider" aria-hidden="true"></div>
+  {/if}
+  <div class="scroll" use:scrollbarWidth>
+    {#each groups as group, i (group.id)}
+      <ListGroup
+        heading={group.rows.length > 1 ? layers[group.id].name_plural : layers[group.id].name}
+        divider={i < groups.length - 1}
+      >
+        {#each group.rows as row}
+          <ListRow
+            layerId={group.id}
+            name={row.name}
+            value={sortable ? percent(row.feature) : undefined}
+            href={layers[group.id].formatUrl?.(row.feature.properties?.namecol)}
+            onselect={() => {
+              hideIntersectingDistrict();
+              $selectedBoundaryMap = group.id;
+              $selectedDistrict = row.feature.properties?.namecol;
+            }}
+            onhover={() => showIntersectingDistrict(row.feature)}
+            onleave={hideIntersectingDistrict}
+          />
+        {/each}
+      </ListGroup>
+    {/each}
+  </div>
+  <div class="visually-hidden" role="status">{announcement}</div>
 {/if}
+
+<style>
+  .title-row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .title {
+    font-size: var(--cil-core-font-size-14);
+    line-height: var(--cil-core-font-line-height-14);
+    font-weight: var(--cil-font-weight-bold);
+    color: var(--cil-color-text-default);
+  }
+
+  .divider {
+    flex: none;
+    height: var(--cil-border-width-thin);
+    background: var(--cil-color-border-divider);
+  }
+
+  /* The rows scroll while the title, Copy and the sort header stay */
+  .scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--cil-space-100);
+    min-height: 0;
+    overflow-y: auto;
+  }
+</style>

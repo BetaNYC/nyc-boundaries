@@ -14,7 +14,8 @@
   import Header from './components/Header.svelte';
   import Footer from './components/Footer.svelte';
   import Map from './components/Map.svelte';
-  import Sidebar from './components/Sidebar/Sidebar.svelte';
+  import Panel from './components/Panel.svelte';
+  import Toast from './lib/cil/Toast.svelte';
   import Controls from './components/Controls.svelte';
   import Legend from './components/Legend.svelte';
   import SupabaseConnectionErrorPopup from './components/SupabaseConnectionErrorPopup.svelte';
@@ -80,12 +81,11 @@
 <div class="page">
   <Header />
   <main id="main">
-    <div class="map-row flex flex-col md:flex-row">
-      <Sidebar />
-      <div class="relative flex-1 order-first md:order-last">
-        <Controls />
-        <Map />
-      </div>
+    <div class="map-area">
+      <Controls />
+      <Map />
+      <Panel />
+      <Toast />
     </div>
     {#if $isLegendOpen}
       <Legend />
@@ -112,13 +112,9 @@
   }
 
   /* Short windows scroll the page instead of squashing the map */
-  .map-row {
+  .map-area {
+    position: relative;
     flex: 1;
     min-height: 400px;
-  }
-
-  /* The sidebar's list scrolls inside it instead of stretching the page */
-  .map-row > :global(#sidebar) {
-    contain: size;
   }
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import SidebarHeader from './SidebarHeader.svelte';
   import {
     mapStore,
     addressMarker,
@@ -14,7 +13,7 @@
   import type { LngLat } from 'maplibre-gl';
   import * as maplibregl from 'maplibre-gl';
   import mapTokens from '../../styles/map-tokens.js';
-  import { resetZoom, attachContextMenuToMarker } from '../../helpers/helpers';
+  import { attachContextMenuToMarker } from '../../helpers/helpers';
 
   let districtsIntersectingAddress: Feature[];
   let cleanupContextMenu: (() => void) | null = null;
@@ -45,19 +44,11 @@
       });
   }
 
+  // Latitude, longitude to 6 decimals: the marker's copy menu format
   function getCoordinateTitle(lngLat: LngLat | null) {
-    return lngLat ? `${lngLat.lng}, ${lngLat.lat}` : 'Click a point on the map';
-  }
-
-  function handleBack() {
-    if (cleanupContextMenu) {
-      cleanupContextMenu();
-      cleanupContextMenu = null;
-    }
-    selectedCoordinates.set(null);
-    isSelectingCoordinates.set(false);
-    if ($coordinatesMarker) $coordinatesMarker.remove();
-    resetZoom($mapStore);
+    return lngLat
+      ? `${lngLat.lat.toFixed(6)}, ${lngLat.lng.toFixed(6)}`
+      : 'Click a point on the map';
   }
 
   $: if ($mapStore && $selectedCoordinates) {
@@ -110,12 +101,14 @@
   }
 </script>
 
-<SidebarHeader
-  title={getCoordinateTitle($selectedCoordinates)}
-  onBack={handleBack}
-/>
-<div class="py-2">
-  {#if $selectedCoordinates}
-    <OverlapList districts={districtsIntersectingAddress} {isLoading} />
-  {/if}
-</div>
+<p class="place" id="panel-title" tabindex="-1" data-panel-focus>
+  {getCoordinateTitle($selectedCoordinates)}
+</p>
+{#if $selectedCoordinates}
+  <OverlapList
+    districts={districtsIntersectingAddress}
+    {isLoading}
+    loadingText="Finding the boundaries at this point…"
+  />
+{/if}
+

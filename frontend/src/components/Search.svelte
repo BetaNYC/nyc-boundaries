@@ -4,6 +4,7 @@
   import mapTokens from '../styles/map-tokens.js';
   import { format_address } from '../assets/boundaries/format';
   import { attachContextMenuToMarker } from '../helpers/helpers';
+  import { focusRing } from '../helpers/focusRing';
   import {
     mapStore,
     addressMarker,
@@ -23,8 +24,6 @@
   let active = $state(-1);
   let status = $state('');
   let tipHidden = $state(false);
-  let keyboardFocus = $state(false);
-  let pointerFocus = false;
   let latest = 0;
 
   // The address while the address view is showing for the field and the marker
@@ -146,7 +145,7 @@
 </script>
 
 <div class="search">
-  <div class="field" class:keyboard-focus={keyboardFocus}>
+  <div class="field" use:focusRing>
     <span class="icon search-icon" aria-hidden="true"></span>
     <input
       type="text"
@@ -165,13 +164,7 @@
         searchSoon(query);
       }}
       {onkeydown}
-      onpointerdown={() => (pointerFocus = true)}
-      onfocus={() => (keyboardFocus = !pointerFocus)}
-      onblur={() => {
-        open = false;
-        keyboardFocus = false;
-        pointerFocus = false;
-      }}
+      onblur={() => (open = false)}
     />
     <button
       class="pin"
@@ -232,7 +225,7 @@
   }
 
   /* Only keyboard focus shows the ring */
-  .field.keyboard-focus {
+  .field:global(.keyboard-focus) {
     outline: var(--cil-border-width-thick) solid var(--cil-color-border-focus);
     outline-offset: calc(-1 * var(--cil-border-width-thick));
   }

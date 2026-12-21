@@ -1,22 +1,45 @@
 <script lang="ts">
-  import { layers } from '../../assets/boundaries';
-  import SidebarHeader from './SidebarHeader.svelte';
+  import { get } from 'svelte/store';
+  import { layers, districtName } from '../../assets/boundaries';
   import {
     selectedBoundaryMap,
     selectedDistrict,
     hoveredDistrictId,
     mapStore
   } from '../../stores';
-  import { clickOutside } from 'svelte-use-click-outside';
   import { resetZoom, sortedDistricts } from '../../helpers/helpers';
-  import DistrictLink from './DistrictLink.svelte';
-  import Loader from '../Loader.svelte';
+  import { focusRing } from '../../helpers/focusRing';
+  import Button from '../../lib/cil/Button.svelte';
+  import ListRow from '../../lib/cil/ListRow.svelte';
   import type { Feature } from 'geojson';
 
-  let value = '';
-  let districts: Feature[] = [];
-  let isLoading: boolean;
-  let isDetailPaneOpen: boolean = false;
+  let filter = $state('');
+  let districts: Feature[] = $state.raw([]);
+  let isLoading = $state(true);
+
+  let layerId = $derived($selectedBoundaryMap ?? '');
+  let layer = $derived(layers[layerId]);
+  let query = $derived(filter.trim().toLowerCase());
+  let rows = $derived(
+    districts
+      .map(d => ({ id: d.properties?.namecol, name: districtName(layerId, d.properties?.namecol) }))
+      .filter(row => row.name.toLowerCase().includes(query))
+  );
+
+  $effect(() => {
+    const boundaryId = $selectedBoundaryMap;
+    if (!boundaryId || !layers[boundaryId]) return;
+    isLoading = true;
+    filter = '';
+    fetch(layers[boundaryId].apiUrl, { headers: { Accept: 'application/geo+json' } })
+      .then(res => res.json())
+      .then(({ features }) => {
+        // An answer for a type the user has already left is dropped
+        if (boundaryId !== get(selectedBoundaryMap)) return;
+        districts = sortedDistricts(features);
+        isLoading = false;
+      });
+  });
 
   function onDistrictMouseOver(districtId: string | undefined | null) {
     if ($hoveredDistrictId && $selectedBoundaryMap && typeof $hoveredDistrictId === 'string') {
@@ -25,7 +48,6 @@
         { hover: false }
       );
     }
-
     if (typeof districtId === 'string' && districtId.length > 0) {
       $hoveredDistrictId = districtId;
       if ($selectedBoundaryMap) {
@@ -34,8 +56,6 @@
           { hover: true }
         );
       }
-    } else {
-      // onDistrictMouseOut clears $hoveredDistrictId
     }
   }
 
@@ -49,122 +69,96 @@
     $hoveredDistrictId = undefined;
   }
 
-  function handleBack() {
+  function back() {
     selectedBoundaryMap.set(null);
     resetZoom($mapStore);
   }
-
-  async function queryAllDistrictsForMap(boundaryId: string) {
-    isLoading = true;
-    const url = layers[boundaryId].apiUrl;
-    const options = {
-      headers: {
-        'Accept': 'application/geo+json'
-      }
-    };
-    await fetch(url, options)
-      .then(res => res.json())
-      .then(({ features }) => {
-        isLoading = false;
-        districts = sortedDistricts(features);
-      });
-  }
-
-  $: {
-    $selectedBoundaryMap && queryAllDistrictsForMap($selectedBoundaryMap);
-  }
 </script>
 
-<SidebarHeader
-  title={$selectedBoundaryMap
-    ? layers[$selectedBoundaryMap].name_plural
-    : 'Loading&hellip;'}
-  onBack={handleBack}
->
-  <div class="flex mt-2">
-    <div class="relative flex-1">
-      <input
-        id="filter"
-        placeholder="Filter"
-        type="search"
-        name="filter"
-        bind:value
-        autocomplete="off"
-        class="block w-full py-1 px-3 pl-10 bg-gray-100 rounded focus:outline-none focus:ring focus:ring-blue-500"
-      />
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-5 w-5 absolute left-1.5 top-1.5"
-        viewBox="0 0 20 20"
-        fill="currentColor"
-      >
-        <path
-          fill-rule="evenodd"
-          d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-          clip-rule="evenodd"
-        />
-      </svg>
-    </div>
-    {#if $selectedBoundaryMap}
-      <div class="relative" use:clickOutside={() => (isDetailPaneOpen = false)}>
-        <button
-          on:click={() => (isDetailPaneOpen = !isDetailPaneOpen)}
-          aria-label="About this boundary type"
-          aria-expanded={isDetailPaneOpen}
-          class={`w-8 h-8 ml-2 text-lg flex justify-center items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring focus:ring-blue-500 ${
-            isDetailPaneOpen && 'bg-gray-100 text-gray-800'
-          }`}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-              clip-rule="evenodd"
-            />
-          </svg>
-        </button>
-        <div
-          class={`absolute top-full mt-2 right-0 w-72 bg-white rounded shadow-md p-2 py-4 mb-4 px-4 text-gray-800 text-sm ${
-            isDetailPaneOpen ? 'visible' : 'hidden'
-          }`}
-        >
-          {layers[$selectedBoundaryMap].description}
-          {#if layers[$selectedBoundaryMap].description_url}
-            <a
-              href={layers[$selectedBoundaryMap].description_url}
-              class="underline"
-              target="_blank"
-              rel="noreferrer"
-              >Learn more</a
-            >
-          {/if}
-        </div>
-      </div>
-    {/if}
+{#if layer}
+  <div class="title-line">
+    <Button back id="panel-title" data-panel-focus onclick={back}>{layer.name_plural}</Button>
   </div>
-</SidebarHeader>
-<div class="py-2">
+  <label class="filter" use:focusRing>
+    <span class="search-icon" aria-hidden="true"></span>
+    <input
+      type="search"
+      placeholder="Filter"
+      aria-label="Filter {layer.name_plural}"
+      autocomplete="off"
+      bind:value={filter}
+    />
+  </label>
   {#if isLoading}
-    <div class="px-4">
-      <Loader />
-    </div>
+    <p class="message">Loading {layer.name_plural}…</p>
+  {:else if !rows.length && query}
+    <p class="message">No {layer.name_plural} match “{filter.trim()}”.</p>
   {:else}
-    {#each districts.filter(district => district.properties && typeof district.properties.namecol === 'string' && district.properties.namecol.toLowerCase().includes(value.toLowerCase())) as district}
-      <DistrictLink
-        onMouseOver={() => onDistrictMouseOver(district.properties?.namecol)}
-        onMouseOut={() => onDistrictMouseOut(district.properties?.namecol)}
-        onClick={() => ($selectedDistrict = district.properties?.namecol)}
-        icon={layers[district.properties?.id].icon}
-        nameCol={district.properties?.namecol}
-        intersection_pct={district.properties?.intersection_pct}
-        formatContent={layers[district.properties?.id].formatContent}
-        formatUrl={layers[district.properties?.id].formatUrl}
-      />
-    {/each}
+    <ul class="scroll">
+      {#each rows as row}
+        <ListRow
+          {layerId}
+          name={row.name}
+          href={layer.formatUrl?.(row.id)}
+          onselect={() => selectedDistrict.set(row.id)}
+          onhover={() => onDistrictMouseOver(row.id)}
+          onleave={() => onDistrictMouseOut(row.id)}
+        />
+      {/each}
+    </ul>
   {/if}
-</div>
+{/if}
+
+<style>
+  .title-line {
+    display: flex;
+    flex: none;
+  }
+
+  /* CIL Text Input, sm, with Border and a search icon */
+  .filter {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cil-space-100);
+    height: var(--cil-size-target-sm);
+    padding: 0 var(--cil-space-200);
+    border: var(--cil-border-width-thin) solid var(--cil-color-border-control);
+    border-radius: var(--cil-radius-md);
+    background: var(--cil-color-surface-default);
+  }
+
+  .filter:global(.keyboard-focus) {
+    outline: var(--cil-border-width-thick) solid var(--cil-color-border-focus);
+    outline-offset: calc(-1 * var(--cil-border-width-thick));
+  }
+
+  .filter input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font-size: var(--cil-core-font-size-14);
+    color: var(--cil-color-text-default);
+    outline: none;
+  }
+
+  .filter input::placeholder {
+    color: var(--cil-color-text-secondary);
+  }
+
+  .search-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    mask: url('../../assets/icons/search.svg') center / contain no-repeat;
+  }
+
+  /* The rows scroll while the back button and filter stay */
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+</style>

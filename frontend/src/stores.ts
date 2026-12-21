@@ -30,6 +30,8 @@ export const selectedCoordinates = writable<LngLat | null>(
 export const coordinatesMarker = writable<maplibregl.Marker>();
 export const isSelectingCoordinates = writable<boolean>(false);
 export const isLegendOpen = writable<boolean>(true);
+// An object: setting the same message again still notifies
+export const toast = writable<{ message: string } | null>(null);
 export const mapStore = writable<maplibregl.Map>();
 export const showSupabaseConnectionErrorPopup = writable<boolean>(false);
 

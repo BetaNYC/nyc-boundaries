@@ -43,6 +43,9 @@ export interface ILayer {
   /** Level of government the boundary belongs to, shown in the legend key */
   jurisdiction: Jurisdiction;
 
+  /** Shown before a district's name in lists when the name is a bare number or code, e.g. "Battalion" */
+  prefix?: string;
+
   /** Succinct definition of what this boundary represents */
   description: string;
 
@@ -81,9 +84,10 @@ export const layers: ILayers = {
     formatContent: name => format_cd(name[0], name.substring(1, 3))
   },
   cc: {
-    name: 'City Council Districts',
+    name: 'City Council District',
     name_plural: 'City Council Districts',
     jurisdiction: 'municipal',
+    prefix: 'District',
     description:
       'The New York City Council is the lawmaking body of New York City. It has 51 members from 51 council districts throughout the five boroughs. The district lines have been updated in 2024.',
     description_url: 'https://council.nyc.gov/',
@@ -96,6 +100,7 @@ export const layers: ILayers = {
     name: 'State Assembly District',
     name_plural: 'State Assembly Districts',
     jurisdiction: 'state',
+    prefix: 'District',
     description:
       'The New York State Assembly is the lower house of the New York State Legislature, with the New York State Senate being the upper house. There are 150 seats in the Assembly.',
     description_url: 'https://nyassembly.gov/',
@@ -109,6 +114,7 @@ export const layers: ILayers = {
     name: 'State Senate District',
     name_plural: 'State Senate Districts',
     jurisdiction: 'state',
+    prefix: 'District',
     description:
       'The New York State Senate is the upper house of the New York State Legislature; the New York State Assembly is its lower house. Its members are elected to two-year terms; there are no term limits. There are 63 seats in the Senate.',
     description_url: 'https://www.nysenate.gov/',
@@ -121,6 +127,7 @@ export const layers: ILayers = {
     name: 'Congressional District',
     name_plural: 'Congressional Districts',
     jurisdiction: 'federal',
+    prefix: 'District',
     description:
       'Congressional Districts are the 435 regions from which voting representatives are elected to the U.S. House of Representatives.',
     description_url: 'https://www.house.gov/',
@@ -133,6 +140,7 @@ export const layers: ILayers = {
     name: 'School District',
     name_plural: 'School Districts',
     jurisdiction: 'municipal',
+    prefix: 'District',
     description:
       'A School District is a geographical area with multiple schools.',
     description_url: 'https://www.schools.nyc.gov/',
@@ -144,6 +152,7 @@ export const layers: ILayers = {
     name: 'Police Precinct',
     name_plural: 'Police Precincts',
     jurisdiction: 'municipal',
+    prefix: 'Precinct',
     description:
       'A police precinct is a geographical area patrolled by the NYPD. The term "precinct" may also refer to the main police station for such a geographical area.',
     description_url: 'https://www1.nyc.gov/site/nypd/index.page',
@@ -156,6 +165,7 @@ export const layers: ILayers = {
     name: 'Police Sector',
     name_plural: 'Police Sectors',
     jurisdiction: 'municipal',
+    prefix: 'Sector',
     description:
       'A police sector is a subdivision of a police precinct. Each precinct approximates a neighborhood within a precinct.',
     description_url: 'https://www.nyc.gov/site/nypd/bureaus/patrol/find-your-precinct.page',
@@ -178,6 +188,7 @@ export const layers: ILayers = {
     name: 'Fire Battalion',
     name_plural: 'Fire Battalions',
     jurisdiction: 'municipal',
+    prefix: 'Battalion',
     description:
       'A Fire Battalion consists of several fire stations and multiple fire companies, and is led by a Battalion Chief.',
     apiUrl: 'https://bm-api.beta.nyc/bounds_new?id=fb',
@@ -188,6 +199,7 @@ export const layers: ILayers = {
     name: 'Health Center District',
     name_plural: 'Health Center Districts',
     jurisdiction: 'municipal',
+    prefix: 'District',
     description:
       'Health Center Districts are aggregates of health areas and are used for reporting health statistics. They were created by the NYC Department of Health and Mental Hygiene (DOHMH).',
     apiUrl: 'https://bm-api.beta.nyc/bounds_new?id=hc',
@@ -271,6 +283,7 @@ export const layers: ILayers = {
     name: 'Public Use Microdata Area',
     name_plural: 'Public Use Microdata Areas',
     jurisdiction: 'federal',
+    prefix: 'PUMA',
     description:
       'The Census Bureau defines Public Use Microdata Areas (PUMAs) for the dissemination of Public Use Microdata Sample (PUMS) data. Each PUMA contains at least 100,000 people.',
     description_url: 'https://www.census.gov/programs-surveys/geography/guidance/geo-areas/pumas.html',
@@ -304,6 +317,7 @@ export const layers: ILayers = {
     name: 'Election District',
     name_plural: 'Election Districts',
     jurisdiction: 'municipal',
+    prefix: 'District',
     description:
       'Election Districts are the smallest electoral units in New York City, used for the purpose of conducting elections.',
     description_url: 'https://vote.nyc/',
@@ -312,3 +326,10 @@ export const layers: ILayers = {
     formatContent: name => format_ed(name)
   }
 };
+
+// The name a list shows for a district: the type's prefix, if any, then the formatted name
+export function districtName(layerId: string, nameCol: string) {
+  const layer = layers[layerId];
+  const name = layer.formatContent(nameCol);
+  return layer.prefix ? `${layer.prefix} ${name}` : name;
+}
