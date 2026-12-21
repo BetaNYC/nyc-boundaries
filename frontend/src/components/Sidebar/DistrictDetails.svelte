@@ -1,6 +1,6 @@
 <script lang="ts">
   import { get } from 'svelte/store';
-  import { layers } from '../../assets/boundaries';
+  import { layers, districtName } from '../../assets/boundaries';
   import {
     selectedBoundaryMap,
     selectedDistrict,
@@ -17,7 +17,9 @@
   let isLoading = $state(true);
 
   let layer = $derived($selectedBoundaryMap ? layers[$selectedBoundaryMap] : undefined);
-  let title = $derived(getDistrictTitle($selectedBoundaryMap, $selectedDistrict));
+  let name = $derived(
+    layer && $selectedDistrict ? districtName($selectedBoundaryMap!, $selectedDistrict) : ''
+  );
   let webpage = $derived(
     layer?.formatUrl && $selectedDistrict ? layer.formatUrl($selectedDistrict) : undefined
   );
@@ -59,30 +61,20 @@
       });
   }
 
-  function getDistrictTitle(boundaryId: string | null, districtId: string | null) {
-    if (boundaryId && districtId && layers[boundaryId]) {
-      if (boundaryId === 'nta') {
-        return districtId;
-      } else if (boundaryId === 'bid') {
-        return `${layers[boundaryId].formatContent(districtId)} BID`;
-      } else {
-        return `${layers[boundaryId].name} ${layers[boundaryId].formatContent(districtId)}`;
-      }
-    }
-    return 'Unknown District';
-  }
-
   function back() {
     resetZoom($mapStore);
     selectedDistrict.set(null);
   }
 </script>
 
-<!-- The webpage link sits in the rows' link column -->
+<!-- The webpage link sits over the first line, in the rows' link column -->
 <div class="title-line">
-  <Button back id="panel-title" data-panel-focus onclick={back}>{title}</Button>
+  <Button back id="panel-title" data-panel-focus onclick={back}>
+    <span class="name" class:beside-link={webpage}>{name}</span>
+    <span class="type">{layer?.name_plural}</span>
+  </Button>
   {#if webpage}
-    <WebpageLink href={webpage} name={title} />
+    <WebpageLink href={webpage} {name} />
   {/if}
 </div>
 <OverlapList
@@ -93,13 +85,32 @@
 />
 
 <style>
-  /* Right padding as wide as the rows' scrollbar keeps the webpage link in their link column */
   .title-line {
+    position: relative;
     display: flex;
     flex: none;
-    padding-right: var(--scrollbar, 0px);
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--cil-space-100);
+  }
+
+  /* On the right, inset by the rows' scrollbar to line up with their links */
+  .title-line > :global(a) {
+    position: absolute;
+    top: 0;
+    right: var(--scrollbar, 0px);
+  }
+
+  .name,
+  .type {
+    display: block;
+  }
+
+  /* Only the name's line makes room for the link */
+  .beside-link {
+    padding-right: calc(var(--cil-size-target-sm) + var(--cil-space-100) + var(--scrollbar, 0px));
+  }
+
+  /* The selected boundary type, 4px under the district's name */
+  .type {
+    margin-top: var(--cil-space-100);
+    color: var(--cil-color-text-secondary);
   }
 </style>

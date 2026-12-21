@@ -41,10 +41,12 @@
 </li>
 
 <style>
+  /* A one-line name makes a 24px row */
+  /* A longer name wraps */
   .row {
     display: flex;
-    align-items: center;
-    height: var(--cil-size-target-sm);
+    align-items: flex-start;
+    min-height: var(--cil-size-target-sm);
     border-radius: var(--cil-radius-sm);
   }
 
@@ -55,10 +57,10 @@
   .main {
     display: flex;
     flex: 1;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--cil-space-100);
     min-width: 0;
-    height: 100%;
+    padding: 5px 0;
     border-radius: var(--cil-radius-sm);
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
@@ -72,18 +74,17 @@
     outline-offset: calc(-1 * var(--cil-border-width-thick));
   }
 
+  /* Centered on the name's first line */
   .swatch {
     flex: none;
     width: 10px;
     height: 10px;
+    margin-top: 2px;
     border-radius: var(--cil-radius-sm);
   }
 
   .name {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .value {

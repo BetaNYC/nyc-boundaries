@@ -19,13 +19,16 @@
 </button>
 
 <style>
+  /* A one-line label makes a 24px button */
+  /* A longer label wraps */
   .button {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--cil-space-100);
     min-width: 0;
-    height: var(--cil-size-target-sm);
+    min-height: var(--cil-size-target-sm);
     padding: 0 var(--cil-space-200);
+    text-align: left;
     border-radius: var(--cil-radius-md);
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
@@ -52,15 +55,15 @@
   }
 
   .label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 5px 0;
   }
 
+  /* Centered on the label's first line */
   .icon {
     flex: none;
     width: 16px;
     height: 16px;
+    margin-top: 4px;
     background-color: currentColor;
     mask: url('../../assets/icons/arrow-back.svg') center / contain no-repeat;
   }

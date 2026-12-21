@@ -21,16 +21,11 @@
 
 <style>
   .heading {
-    display: flex;
-    align-items: center;
-    height: var(--cil-size-target-sm);
-    overflow: hidden;
+    padding: 5px 0;
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
     font-weight: var(--cil-font-weight-regular);
     color: var(--cil-color-text-default);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .divider {

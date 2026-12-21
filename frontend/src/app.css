@@ -36,14 +36,13 @@ body {
   white-space: nowrap;
 }
 
-/* The panel's place row: an address or coordinates, 4px above the Overlaps title */
+/* The panel's place row: an address or coordinates, set like a selected boundary's title */
 .place {
   flex: none;
-  padding-bottom: var(--cil-space-100);
-  font-size: var(--cil-core-font-size-12);
-  line-height: var(--cil-core-font-line-height-12);
+  padding: 5px 0;
+  font-size: var(--cil-core-font-size-14);
+  line-height: var(--cil-core-font-line-height-14);
   color: var(--cil-color-text-default);
-  text-box: trim-both cap alphabetic;
 }
 
 /* The panel's loading and no-match text */

@@ -66,6 +66,8 @@
 
 <style>
   /* CIL Floating Panel: 48px below the map's top, 64px clear of its bottom */
+  /* 272px wide: the legend's cards start at its right edge */
+  /* Its 256px of content fits the back button with the widest type name, Neighborhood Development Areas */
   .panel {
     position: absolute;
     z-index: 40;
@@ -74,7 +76,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--cil-space-100);
-    width: 250px;
+    width: 272px;
     max-height: calc(100% - 48px - 64px);
     padding: var(--cil-space-400) var(--cil-space-400) var(--cil-space-400) 0;
     background: var(--cil-color-surface-default);
