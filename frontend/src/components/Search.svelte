@@ -1,13 +1,13 @@
 <script lang="ts">
-  import AutoComplete from 'simple-svelte-autocomplete';
+  import { untrack } from 'svelte';
   import * as maplibregl from 'maplibre-gl';
   import mapTokens from '../styles/map-tokens.js';
   import { format_address } from '../assets/boundaries/format';
   import { attachContextMenuToMarker } from '../helpers/helpers';
+  import { debounce } from '../helpers/debounce';
   import {
     mapStore,
     addressMarker,
-    coordinatesMarker,
     selectedAddress,
     selectedBoundaryMap,
     selectedDistrict,
@@ -16,54 +16,112 @@
     type Address
   } from '../stores';
 
-  let value: string;
-  let searchResults: Address[] = [];
-  let cleanupContextMenu: (() => void) | null = null;
+  type Suggestion = Address & { street: string; place: string };
 
-  async function getResults(keyword: string) {
-    const url = `https://geosearch.planninglabs.nyc/v2/search?text=${keyword}`;
+  let query = $state('');
+  let suggestions: Suggestion[] = $state.raw([]);
+  let open = $state(false);
+  let active = $state(-1);
+  let status = $state('');
+  let tipHidden = $state(false);
+  let keyboardFocus = $state(false);
+  let pointerFocus = false;
+  let latest = 0;
 
-    await fetch(url)
-      .then(response => response.json())
-      .then(
-        response =>
-          (searchResults = response.features.map((feature: any) => ({
-            name: format_address(
-              feature.properties.street,
-              feature.properties.borough,
-              feature.properties.postalcode,
-              feature.properties.housenumber
-            ),
-            coords: feature.geometry.coordinates
-          })))
+  // The address while the address view is showing for the field and the marker
+  let shownAddress = $derived($selectedBoundaryMap ? null : $selectedAddress);
+
+  $effect(() => {
+    const name = shownAddress?.name ?? '';
+    untrack(() => {
+      query = name;
+      open = false;
+    });
+  });
+
+  // The marker follows the shown address via search and browser history
+  $effect(() => {
+    const address = shownAddress;
+    const map = $mapStore;
+    if (!address || !map) return;
+    const marker = new maplibregl.Marker({ color: mapTokens.boundary.stroke })
+      .setLngLat(address.coords)
+      .addTo(map);
+    $addressMarker = marker;
+    const cleanupContextMenu = attachContextMenuToMarker(marker, () => ({
+      lng: address.coords[0],
+      lat: address.coords[1]
+    }));
+    map.flyTo({ center: address.coords, zoom: 13 });
+    return () => {
+      cleanupContextMenu();
+      marker.remove();
+    };
+  });
+
+  async function search(text: string) {
+    const request = ++latest;
+    if (!text.trim()) {
+      suggestions = [];
+      open = false;
+      status = '';
+      return;
+    }
+    try {
+      const response = await fetch(
+        `https://geosearch.planninglabs.nyc/v2/search?text=${encodeURIComponent(text)}`
       );
-
-    return searchResults;
+      const json = await response.json();
+      // A slower answer to an older query must not replace newer suggestions
+      if (request !== latest) return;
+      suggestions = json.features.map((feature: any) => {
+        const p = feature.properties;
+        return {
+          name: format_address(p.street, p.borough, p.postalcode, p.housenumber),
+          coords: feature.geometry.coordinates,
+          street: [p.housenumber, p.street].filter(Boolean).join(' '),
+          place: `${p.borough}, NY ${p.postalcode ?? ''}`.trim()
+        };
+      });
+      status = suggestions.length
+        ? `${suggestions.length} addresses found`
+        : 'No addresses found';
+    } catch {
+      if (request !== latest) return;
+      suggestions = [];
+      status = "Addresses didn't load";
+    }
+    active = -1;
+    open = suggestions.length > 0;
   }
 
-  function onChange(e) {
-    if (e) {
-      selectedAddress.set(e);
-      selectedCoordinates.set(null);
-      selectedBoundaryMap.set(null);
-      selectedDistrict.set(null);
+  const searchSoon = debounce(search, 200);
 
-      $mapStore.flyTo({ center: e.coords, zoom: 13 });
+  function choose(suggestion: Suggestion) {
+    query = suggestion.name;
+    open = false;
+    status = '';
 
-      if (cleanupContextMenu) {
-        cleanupContextMenu();
-        cleanupContextMenu = null;
-      }
-      if ($addressMarker) $addressMarker.remove();
-      if ($coordinatesMarker) $coordinatesMarker.remove();
-      $addressMarker = new maplibregl.Marker({ color: mapTokens.boundary.stroke })
-        .setLngLat(e.coords)
-        .addTo($mapStore);
+    selectedAddress.set({ name: suggestion.name, coords: suggestion.coords });
+    selectedCoordinates.set(null);
+    selectedBoundaryMap.set(null);
+    selectedDistrict.set(null);
+  }
 
-      cleanupContextMenu = attachContextMenuToMarker($addressMarker, () => ({
-        lng: e.coords[0],
-        lat: e.coords[1]
-      }));
+  function onkeydown(e: KeyboardEvent) {
+    const count = suggestions.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!count) return;
+      e.preventDefault();
+      open = true;
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      active = (active + step + count) % count;
+    } else if (e.key === 'Enter' && open && active >= 0) {
+      e.preventDefault();
+      choose(suggestions[active]);
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      open = false;
     }
   }
 
@@ -76,60 +134,219 @@
   }
 </script>
 
-<div class="relative flex w-full">
-  <div class="relative flex flex-1">
-    <AutoComplete
-      delay="200"
-      searchFunction={getResults}
-      {onChange}
-      bind:selectedItem={value}
-      placeholder="Search by NYC address"
-      className="relative flex-1"
-      noInputStyles
-      showLoadingIndicator
-      inputClassName="l-0 t-0 r-0 py-2 px-3 pl-10 flex-1 w-full bg-white shadow-md rounded focus:outline-none focus:ring focus:ring-blue-500"
-      dropdownClassName="border-none shadow-md rounded mt-1 py-2 bg-white t-100"
-      labelFieldName="name"
-      hideArrow
+<div class="search">
+  <div class="field" class:keyboard-focus={keyboardFocus}>
+    <span class="icon search-icon" aria-hidden="true"></span>
+    <input
+      type="text"
+      role="combobox"
+      aria-label="Search by address"
+      aria-autocomplete="list"
+      aria-expanded={open}
+      aria-controls="search-options"
+      aria-activedescendant={open && active >= 0 ? `search-option-${active}` : undefined}
+      placeholder="Search by address"
+      autocomplete="off"
+      bind:value={query}
+      oninput={() => {
+        // Emptying the field clears the address
+        if (!query && shownAddress) selectedAddress.set(null);
+        searchSoon(query);
+      }}
+      {onkeydown}
+      onpointerdown={() => (pointerFocus = true)}
+      onfocus={() => (keyboardFocus = !pointerFocus)}
+      onblur={() => {
+        open = false;
+        keyboardFocus = false;
+        pointerFocus = false;
+      }}
     />
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      class="h-5 w-5 absolute left-2.5 top-2.5"
-      viewBox="0 0 20 20"
-      fill="currentColor"
+    <button
+      class="pin"
+      aria-label="Pick coordinates"
+      aria-pressed={$isSelectingCoordinates}
+      onclick={onCoordinateButtonClick}
+      onkeydown={e => e.key === 'Escape' && (tipHidden = true)}
+      onblur={() => (tipHidden = false)}
+      onmouseleave={() => (tipHidden = false)}
     >
-      <path
-        fill-rule="evenodd"
-        d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-        clip-rule="evenodd"
-      />
-    </svg>
+      <span class="icon pin-icon" aria-hidden="true"></span>
+      <span class="tooltip" class:hidden={tipHidden} aria-hidden="true">
+        Pick coordinates
+      </span>
+    </button>
   </div>
-  <button
-    on:click={onCoordinateButtonClick}
-    class={`group w-10 h-10 flex items-center justify-center ${
-      $isSelectingCoordinates
-        ? 'bg-blue-600 text-white hover:bg-blue-700'
-        : 'bg-white text-gray-600 hover:text-blue-600'
-    } shadow-md rounded ml-2  hover:text-focus:outline-none focus:ring focus:ring-blue-500`}
-    aria-label="Pick coordinates"
+  <!-- Keeps focus in the field when an option is clicked -->
+  <ul
+    id="search-options"
+    role="listbox"
+    aria-label="Addresses"
+    hidden={!open}
+    onpointerdown={e => e.preventDefault()}
   >
-    <div
-      class="invisible group-hover:visible absolute top-full right-0 mt-2 bg-black text-gray-100 rounded shadow-md px-2 py-0.5"
-    >
-      Pick coordinates
-    </div>
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      class="h-5 w-5"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-    >
-      <path
-        fill-rule="evenodd"
-        d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-        clip-rule="evenodd"
-      />
-    </svg>
-  </button>
+    {#each suggestions as suggestion, i}
+      <!-- The field handles the keys for its options -->
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <li
+        id="search-option-{i}"
+        role="option"
+        aria-selected={i === active}
+        class:active={i === active}
+        onclick={() => choose(suggestion)}
+      >
+        <span class="street">{suggestion.street}</span>
+        <span class="place">{suggestion.place}</span>
+      </li>
+    {/each}
+  </ul>
+  <div class="visually-hidden" role="status">{status}</div>
 </div>
+
+<style>
+  .search {
+    position: relative;
+    width: 520px;
+    min-width: 0;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: var(--cil-space-100);
+    height: var(--cil-size-target-sm);
+    padding: 0 3px 0 var(--cil-space-200);
+    border-radius: var(--cil-radius-md);
+    background: var(--cil-color-surface-default);
+  }
+
+  /* Only keyboard focus shows the ring */
+  .field.keyboard-focus {
+    outline: var(--cil-border-width-thick) solid var(--cil-color-border-focus);
+    outline-offset: calc(-1 * var(--cil-border-width-thick));
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    font-size: var(--cil-core-font-size-14);
+    color: var(--cil-color-text-default);
+    outline: none;
+  }
+
+  input::placeholder {
+    color: var(--cil-color-text-secondary);
+  }
+
+  .icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+  }
+
+  .search-icon {
+    mask: url('../assets/icons/search.svg') center / contain no-repeat;
+  }
+
+  .pin-icon {
+    mask: url('../assets/icons/push-pin.svg') center / contain no-repeat;
+  }
+
+  .pin {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--cil-size-target-sm);
+    height: var(--cil-size-target-sm);
+    border-radius: var(--cil-radius-sm);
+    color: var(--cil-color-text-default);
+  }
+
+  .pin:hover {
+    background: var(--cil-color-interactive-hover);
+  }
+
+  /* The library has no on state for the pin */
+  .pin[aria-pressed='true'] {
+    background: var(--cil-color-interactive-pressed);
+  }
+
+  .pin:focus-visible {
+    outline: var(--cil-border-width-thick) solid var(--cil-color-border-focus);
+    outline-offset: 2px;
+  }
+
+  /* tooltip above the pin at the map's bottom edge */
+  .tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + var(--cil-space-100));
+    right: 0;
+    padding: var(--cil-space-200);
+    border: var(--cil-border-width-thin) solid var(--cil-color-border-strong);
+    border-radius: var(--cil-radius-sm);
+    background: var(--cil-color-surface-default);
+    font-size: var(--cil-core-font-size-12);
+    line-height: var(--cil-core-font-line-height-16);
+    color: var(--cil-color-text-default);
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .pin:hover .tooltip,
+  .pin:focus-visible .tooltip {
+    display: block;
+  }
+
+  .pin .tooltip.hidden {
+    display: none;
+  }
+
+  /* Opens upward from the field at the map's bottom edge */
+  ul {
+    position: absolute;
+    bottom: calc(100% + var(--cil-space-100));
+    left: 0;
+    right: 0;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: var(--cil-space-100);
+    border: var(--cil-border-width-thin) solid var(--cil-color-border-control);
+    border-radius: var(--cil-radius-md);
+    background: var(--cil-color-surface-default);
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cil-space-100);
+    padding: var(--cil-space-100) var(--cil-space-200);
+    border-radius: var(--cil-radius-sm);
+    cursor: pointer;
+  }
+
+  li:hover,
+  li.active {
+    background: var(--cil-color-interactive-hover);
+  }
+
+  .street {
+    font-size: var(--cil-core-font-size-14);
+    line-height: var(--cil-core-font-line-height-14);
+    color: var(--cil-color-text-default);
+    text-box: trim-both cap alphabetic;
+  }
+
+  .place {
+    font-size: var(--cil-core-font-size-12);
+    line-height: var(--cil-core-font-line-height-12);
+    color: var(--cil-color-text-secondary);
+    text-box: trim-both cap alphabetic;
+  }
+</style>

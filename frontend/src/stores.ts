@@ -9,7 +9,7 @@ export type Address = {
 
 const params = new URLSearchParams(window.location.search);
 
-function getLngLatObjectFromUrl(
+export function getLngLatObjectFromUrl(
   lng: string | null,
   lat: string | null
 ): LngLat | null {
@@ -29,6 +29,7 @@ export const selectedCoordinates = writable<LngLat | null>(
 );
 export const coordinatesMarker = writable<maplibregl.Marker>();
 export const isSelectingCoordinates = writable<boolean>(false);
+export const isLegendOpen = writable<boolean>(true);
 export const mapStore = writable<maplibregl.Map>();
 export const showSupabaseConnectionErrorPopup = writable<boolean>(false);
 

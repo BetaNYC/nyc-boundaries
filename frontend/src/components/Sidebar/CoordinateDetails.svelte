@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import SidebarHeader from './SidebarHeader.svelte';
   import {
     mapStore,
@@ -79,6 +80,12 @@
       lat: coords.lat
     }));
   }
+
+  // Leaving the coordinates view by any route removes its marker
+  onDestroy(() => {
+    if (cleanupContextMenu) cleanupContextMenu();
+    if ($coordinatesMarker) $coordinatesMarker.remove();
+  });
 
   $: if ($mapStore) {
     if ($isSelectingCoordinates) {
