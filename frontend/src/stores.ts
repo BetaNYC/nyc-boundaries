@@ -43,10 +43,7 @@ export const selectedDistrict = writable<string | null>(params.get('dist'));
 export const hoveredDistrictId = writable<string | number | undefined>();
 export const selectedAddress = writable<Address | null>(linkedAddress);
 // The link's address while the search has yet to match it
-// A selected boundary type shows instead of the address
-export const pendingAddress = writable<string | null>(
-  linkedAddress || params.get('map') ? null : linkedName
-);
+export const pendingAddress = writable<string | null>(linkedAddress ? null : linkedName);
 export const addressMarker = writable<maplibregl.Marker>();
 export const selectedCoordinates = writable<LngLat | null>(
   linkedAddress ? null : linkedPoint

@@ -26,11 +26,12 @@
   let latest = 0;
   let input: HTMLInputElement;
 
-  // The address while the address view is showing for the field and the marker
-  let shownAddress = $derived($selectedBoundaryMap ? null : $selectedAddress);
+  // The address and its marker stay as a reference while boundaries are selected
+  // The pin becomes a clear button until the address is cleared
+  let action = $derived($selectedAddress ? 'Clear address' : 'Pick coordinates');
 
   $effect(() => {
-    const name = shownAddress?.name;
+    const name = $selectedAddress?.name;
     untrack(() => {
       query = name ?? $pendingAddress ?? '';
       open = false;
@@ -52,6 +53,8 @@
     status = '';
     searchProblem.set(null);
     pendingAddress.set(null);
+    // Replaces text typed over the address but not chosen
+    if ($selectedAddress) query = $selectedAddress.name;
   });
 
   // Looks up the address in the page's link
@@ -70,9 +73,9 @@
     });
   });
 
-  // The marker follows the shown address via search and browser history
+  // The marker follows the address via search and browser history
   $effect(() => {
-    const address = shownAddress;
+    const address = $selectedAddress;
     const map = $mapStore;
     if (!address || !map) return;
     const marker = createMarker().setLngLat(address.coords).addTo(map);
@@ -81,11 +84,16 @@
       lng: address.coords[0],
       lat: address.coords[1]
     }));
-    map.flyTo({ center: address.coords, zoom: 13 });
     return () => {
       cleanupContextMenu();
       marker.remove();
     };
+  });
+
+  // Zooms to the address only in its own view
+  let addressInView = $derived($selectedBoundaryMap ? null : $selectedAddress);
+  $effect(() => {
+    if (addressInView) $mapStore?.flyTo({ center: addressInView.coords, zoom: 13 });
   });
 
   async function search(text: string) {
@@ -110,6 +118,7 @@
         pendingAddress.set(null);
         return;
       }
+      if (dropUnmatchedLink()) return;
       suggestions = found;
       status = suggestions.length
         ? `${suggestions.length} addresses found`
@@ -117,6 +126,7 @@
       searchProblem.set(suggestions.length ? null : 'none');
     } catch {
       if (request !== latest || text !== query) return;
+      if (dropUnmatchedLink()) return;
       suggestions = [];
       // The alert announces itself
       status = '';
@@ -124,6 +134,14 @@
     }
     active = -1;
     open = suggestions.length > 0;
+  }
+
+  // A link's boundary type matters more than its unmatched address
+  function dropUnmatchedLink() {
+    if (!$pendingAddress || !$selectedBoundaryMap) return false;
+    pendingAddress.set(null);
+    query = '';
+    return true;
   }
 
   let timer: ReturnType<typeof setTimeout>;
@@ -165,6 +183,11 @@
     }
   }
 
+  function clearAddress() {
+    selectedAddress.set(null);
+    input.focus();
+  }
+
   function onCoordinateButtonClick() {
     selectedCoordinates.set(null);
     selectedAddress.set(null);
@@ -192,7 +215,7 @@
       oninput={() => {
         pendingAddress.set(null);
         // Emptying the field clears the address
-        if (!query && shownAddress) selectedAddress.set(null);
+        if (!query && $selectedAddress) selectedAddress.set(null);
         searchSoon(query);
       }}
       {onkeydown}
@@ -200,16 +223,16 @@
     />
     <button
       class="pin"
-      aria-label="Pick coordinates"
-      aria-pressed={$isSelectingCoordinates}
-      onclick={onCoordinateButtonClick}
+      aria-label={action}
+      aria-pressed={$selectedAddress ? undefined : $isSelectingCoordinates}
+      onclick={$selectedAddress ? clearAddress : onCoordinateButtonClick}
       onkeydown={e => e.key === 'Escape' && (tipHidden = true)}
       onblur={() => (tipHidden = false)}
       onmouseleave={() => (tipHidden = false)}
     >
-      <span class="icon pin-icon" aria-hidden="true"></span>
+      <span class="icon pin-icon" class:clear={$selectedAddress} aria-hidden="true"></span>
       <span class="tooltip" class:hidden={tipHidden} aria-hidden="true">
-        Pick coordinates
+        {action}
       </span>
     </button>
   </div>
@@ -292,6 +315,10 @@
 
   .pin-icon {
     mask: url('../assets/icons/push-pin.svg') center / contain no-repeat;
+  }
+
+  .pin-icon.clear {
+    mask-image: url('../assets/icons/close.svg');
   }
 
   .pin {
