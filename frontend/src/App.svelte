@@ -15,6 +15,8 @@
   import Footer from './components/Footer.svelte';
   import Map from './components/Map.svelte';
   import Panel from './components/Panel.svelte';
+  import MapControls from './components/MapControls.svelte';
+  import MapTooltip from './components/MapTooltip.svelte';
   import Toast from './lib/cil/Toast.svelte';
   import Controls from './components/Controls.svelte';
   import Legend from './components/Legend.svelte';
@@ -84,6 +86,8 @@
     <div class="map-area">
       <Controls />
       <Map />
+      <MapControls />
+      <MapTooltip />
       <Panel />
       <Toast />
     </div>

@@ -12,8 +12,8 @@
   import type { Feature } from 'geojson';
   import type { LngLat } from 'maplibre-gl';
   import * as maplibregl from 'maplibre-gl';
-  import mapTokens from '../../styles/map-tokens.js';
   import { attachContextMenuToMarker } from '../../helpers/helpers';
+  import { createMarker } from '../../helpers/marker';
 
   let districtsIntersectingAddress: Feature[];
   let cleanupContextMenu: (() => void) | null = null;
@@ -61,9 +61,7 @@
     }
     if ($addressMarker) $addressMarker.remove();
     if ($coordinatesMarker) $coordinatesMarker.remove();
-    $coordinatesMarker = new maplibregl.Marker({ color: mapTokens.boundary.stroke })
-      .setLngLat($selectedCoordinates)
-      .addTo($mapStore);
+    $coordinatesMarker = createMarker().setLngLat($selectedCoordinates).addTo($mapStore);
 
     const coords = $selectedCoordinates;
     cleanupContextMenu = attachContextMenuToMarker($coordinatesMarker, () => ({

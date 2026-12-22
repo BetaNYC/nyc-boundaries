@@ -4,7 +4,7 @@ import * as turf from '@turf/turf';
 import type * as maplibregl from 'maplibre-gl';
 import { contextMenuState } from '../stores';
 
-// Plain values, so both the Map constructor and flyTo accept them
+// Plain values: both the Map constructor and flyTo accept them
 export const defaultZoom: { zoom: number; center: [number, number] } = {
   zoom: 9.6,
   center: [-73.97647401326105, 40.70792852402042]
@@ -74,10 +74,12 @@ export function attachContextMenuToMarker(
     event.stopPropagation();
 
     const coords = getCoordinates();
+    // Opens beside the marker, 4px right of its top
+    const pin = element.getBoundingClientRect();
 
     contextMenuState.set({
       isOpen: true,
-      position: { x: event.clientX, y: event.clientY },
+      position: { x: pin.right + 4, y: pin.top },
       coordinates: { lng: coords.lng, lat: coords.lat }
     });
   };
