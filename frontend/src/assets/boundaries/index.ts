@@ -60,7 +60,7 @@ export interface ILayer {
   formatUrl?: (name: string) => string;
 
   /** Formatted display name of district, e.g. transforms 101 to Manhattan - 1 */
-  formatContent: (name: any) => string;
+  formatContent: (name: string) => string;
 }
 
 type ILayers = {

@@ -23,7 +23,6 @@
 </script>
 
 <!-- Hovering anywhere on the row, its link included, keeps the district highlighted -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <li class="row" onmouseenter={onhover} onmouseleave={onleave}>
   <button class="main" onclick={onselect} onfocus={onhover} onblur={onleave}>
     <span

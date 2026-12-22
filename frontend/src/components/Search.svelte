@@ -1,23 +1,21 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { format_address } from '../assets/boundaries/format';
+  import { onMount, untrack } from 'svelte';
   import { attachContextMenuToMarker } from '../helpers/helpers';
+  import { matchAddress, searchAddresses, type Suggestion } from '../helpers/geosearch';
   import { focusRing } from '../helpers/focusRing';
   import { createMarker } from '../helpers/marker';
   import {
     mapStore,
     addressMarker,
+    pendingAddress,
     selectedAddress,
     selectedBoundaryMap,
     selectedDistrict,
     selectedCoordinates,
     isSelectingCoordinates,
     retries,
-    searchProblem,
-    type Address
+    searchProblem
   } from '../stores';
-
-  type Suggestion = Address & { street: string; place: string };
 
   let query = $state('');
   let suggestions: Suggestion[] = $state.raw([]);
@@ -32,22 +30,33 @@
   let shownAddress = $derived($selectedBoundaryMap ? null : $selectedAddress);
 
   $effect(() => {
-    const name = shownAddress?.name ?? '';
+    const name = shownAddress?.name;
     untrack(() => {
-      query = name;
+      query = name ?? $pendingAddress ?? '';
       open = false;
     });
   });
 
-  // Any new selection drops the search in progress and its alert
+  // Any new selection drops the search in progress, its alert and an unmatched link
+  let mounted = false;
   $effect(() => {
     [$selectedAddress, $selectedBoundaryMap, $selectedDistrict, $selectedCoordinates, $isSelectingCoordinates];
+    if (!mounted) {
+      mounted = true;
+      return;
+    }
     clearTimeout(timer);
     latest++;
     suggestions = [];
     open = false;
     status = '';
     searchProblem.set(null);
+    pendingAddress.set(null);
+  });
+
+  // Looks up the address in the page's link
+  onMount(() => {
+    if ($pendingAddress) search($pendingAddress);
   });
 
   // Try again on a failed search
@@ -91,22 +100,17 @@
       return;
     }
     try {
-      const response = await fetch(
-        `https://geosearch.planninglabs.nyc/v2/search?text=${encodeURIComponent(text)}`
-      );
-      const json = await response.json();
+      const found = await searchAddresses(text);
       // A slower answer to an older query must not replace newer suggestions
       // Nor may an answer for text the field no longer holds
       if (request !== latest || text !== query) return;
-      suggestions = json.features.map((feature: any) => {
-        const p = feature.properties;
-        return {
-          name: format_address(p.street, p.borough, p.postalcode, p.housenumber),
-          coords: feature.geometry.coordinates,
-          street: [p.housenumber, p.street].filter(Boolean).join(' '),
-          place: `${p.borough}, NY ${p.postalcode ?? ''}`.trim()
-        };
-      });
+      const match = $pendingAddress && matchAddress(found, $pendingAddress);
+      if (match) {
+        selectedAddress.set({ name: match.name, coords: match.coords });
+        pendingAddress.set(null);
+        return;
+      }
+      suggestions = found;
       status = suggestions.length
         ? `${suggestions.length} addresses found`
         : 'No addresses found';
@@ -186,6 +190,7 @@
       bind:this={input}
       bind:value={query}
       oninput={() => {
+        pendingAddress.set(null);
         // Emptying the field clears the address
         if (!query && shownAddress) selectedAddress.set(null);
         searchSoon(query);
