@@ -44,8 +44,8 @@
     align-items: center;
     gap: var(--cil-space-200);
     /* Figma draws the border inside the padding */
-    padding: calc(var(--cil-space-200) - var(--cil-border-width-thin))
-      calc(var(--cil-space-300) - var(--cil-border-width-thin));
+    /* 1px lower than even padding: the font's capitals sit high in their line */
+    padding: var(--cil-space-200) calc(var(--cil-space-300) - var(--cil-border-width-thin)) 6px;
     border: var(--cil-border-width-thin) solid var(--cil-color-border-strong);
     border-radius: var(--cil-radius-sm);
     background: var(--cil-color-surface-default);
@@ -59,6 +59,8 @@
     flex: none;
     width: 16px;
     height: 16px;
+    /* Cancels the text's 1px shift */
+    margin: -1px 0 1px;
     background-color: currentColor;
     mask: url('../../assets/icons/check-circle.svg') center / contain no-repeat;
   }

@@ -20,7 +20,6 @@
   import Toast from './lib/cil/Toast.svelte';
   import Controls from './components/Controls.svelte';
   import Legend from './components/Legend.svelte';
-  import SupabaseConnectionErrorPopup from './components/SupabaseConnectionErrorPopup.svelte';
   import MarkerContextMenu from './components/MarkerContextMenu.svelte';
 
   const params = new URLSearchParams(window.location.search);
@@ -97,7 +96,6 @@
   </main>
   <Footer />
 </div>
-<SupabaseConnectionErrorPopup />
 <MarkerContextMenu />
 
 <style>

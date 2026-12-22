@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { get } from 'svelte/store';
   import { layers, districtName } from '../../assets/boundaries';
   import {
+    boundaryLoad,
     selectedBoundaryMap,
     selectedDistrict,
     hoveredDistrictId,
@@ -11,34 +11,25 @@
   import { focusRing } from '../../helpers/focusRing';
   import Button from '../../lib/cil/Button.svelte';
   import ListRow from '../../lib/cil/ListRow.svelte';
-  import type { Feature } from 'geojson';
+  import LoadError from '../LoadError.svelte';
 
   let filter = $state('');
-  let districts: Feature[] = $state.raw([]);
-  let isLoading = $state(true);
 
   let layerId = $derived($selectedBoundaryMap ?? '');
   let layer = $derived(layers[layerId]);
   let query = $derived(filter.trim().toLowerCase());
+  // A copy: sorting changes the array, and the map reads the same one
+  let districts = $derived(sortedDistricts([...($boundaryLoad?.features ?? [])]));
   let rows = $derived(
     districts
       .map(d => ({ id: d.properties?.namecol, name: districtName(layerId, d.properties?.namecol) }))
       .filter(row => row.name.toLowerCase().includes(query))
   );
 
+  // Each type starts with an empty filter
   $effect(() => {
-    const boundaryId = $selectedBoundaryMap;
-    if (!boundaryId || !layers[boundaryId]) return;
-    isLoading = true;
+    $selectedBoundaryMap;
     filter = '';
-    fetch(layers[boundaryId].apiUrl, { headers: { Accept: 'application/geo+json' } })
-      .then(res => res.json())
-      .then(({ features }) => {
-        // An answer for a type the user has already left is dropped
-        if (boundaryId !== get(selectedBoundaryMap)) return;
-        districts = sortedDistricts(features);
-        isLoading = false;
-      });
   });
 
   function onDistrictMouseOver(districtId: string | undefined | null) {
@@ -89,7 +80,9 @@
       bind:value={filter}
     />
   </label>
-  {#if isLoading}
+  {#if $boundaryLoad?.failed}
+    <LoadError />
+  {:else if !$boundaryLoad?.features}
     <p class="message">Loading {layer.name_plural}…</p>
   {:else if !rows.length && query}
     <p class="message">No {layer.name_plural} match “{filter.trim()}”.</p>
@@ -122,6 +115,8 @@
     align-items: center;
     gap: var(--cil-space-100);
     height: var(--cil-size-target-sm);
+    /* Adds to the panel's 4px gap */
+    margin-bottom: var(--cil-space-50);
     padding: 0 var(--cil-space-200);
     border: var(--cil-border-width-thin) solid var(--cil-color-border-control);
     border-radius: var(--cil-radius-md);
@@ -136,6 +131,8 @@
   .filter input {
     flex: 1;
     min-width: 0;
+    /* Moves the text down 1px: the font's capitals sit high in their line */
+    padding-top: 2px;
     border: 0;
     background: none;
     font-size: var(--cil-core-font-size-14);
