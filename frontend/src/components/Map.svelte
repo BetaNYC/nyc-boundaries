@@ -5,7 +5,8 @@
     mapStore,
     hoveredDistrictId,
     mapHover,
-    showSupabaseConnectionErrorPopup
+    boundaryLoad,
+    type BoundaryLoad
   } from '../stores';
   import type { Feature, FeatureCollection } from 'geojson';
   import * as maplibregl from 'maplibre-gl';
@@ -22,6 +23,8 @@
   } from '../helpers/helpers';
 
   let map: maplibregl.Map;
+  // MapLibre takes sources only once the basemap's style has loaded
+  let isStyleReady = false;
   let prevLayerId: string | null = null;
   let prevDistrictId: string | null = null;
   let prevSourceId: string | null = null;
@@ -36,7 +39,7 @@
   function initMap(container: any) {
     map = new maplibregl.Map({
       container,
-      // Switch to Beta's self-hosted basemap
+      // Switch to self-hosted basemap
       style: 'https://basemap.beta.nyc/style.json',
       minZoom: 9,
       maxZoom: 16,
@@ -61,6 +64,8 @@
     );
 
     map.on('click', () => onDistrictChange(null));
+
+    map.once('style.load', () => (isStyleReady = true));
 
     $mapStore = map;
     $mapStore.resize();
@@ -87,42 +92,17 @@
       $mapStore.getLayer(`${prevLayerId}-label-layer`) &&
         $mapStore.removeLayer(`${prevLayerId}-label-layer`);
     }
+    prevLayerId = null;
   }
 
-  async function showMap(boundaryId: string) {
-    clearMap();
+  function showMap(load: BoundaryLoad | null) {
+    if (prevLayerId !== load?.id) clearMap();
+    if (!load?.features || prevLayerId === load.id) return;
+    const boundaryId = load.id;
 
     // Load source if not already loaded
-    if ($mapStore && !$mapStore.getSource(boundaryId)) {
-      const url = layers[boundaryId].apiUrl;
-      const options = {
-        headers: {
-          'Accept': 'application/geo+json'
-        }
-      };
-      let data = null;
-      try {
-        const response = await fetch(url, options);
-        if (!response.ok) {
-          // Handle HTTP errors like 4xx, 5xx
-          console.error('HTTP error fetching map data:', response.status, response.statusText);
-          showSupabaseConnectionErrorPopup.set(true); 
-        } else {
-          data = await response.json();
-        }
-      } catch (error) {
-        console.error('Network error fetching map data:', error);
-        if (error instanceof TypeError && (error.message.toLowerCase().includes('failed to fetch') || error.message.toLowerCase().includes('networkerror'))) {
-          showSupabaseConnectionErrorPopup.set(true);
-        }
-        // data stays null
-      }
-
-      if (!data) {
-        console.error('Failed to load map data for', boundaryId);
-        return; // Exit if data couldn't be fetched/parsed
-      }
-
+    if (!$mapStore.getSource(boundaryId)) {
+      const data: FeatureCollection = { type: 'FeatureCollection', features: load.features };
       sourceData[boundaryId] = data;
 
       $mapStore
@@ -146,9 +126,6 @@
             }))
           }
         });
-
-      // The user picked another boundary type while this one was loading
-      if (boundaryId !== $selectedBoundaryMap) return;
 
       // A district chosen while this data was loading has had no fly-to or selected state yet
       onDistrictChange($selectedDistrict);
@@ -304,9 +281,7 @@
     prevSourceId = $selectedBoundaryMap;
   }
 
-  $: if ($mapStore) {
-    $selectedBoundaryMap ? showMap($selectedBoundaryMap) : clearMap();
-  }
+  $: if (isStyleReady) showMap($boundaryLoad);
   // Also runs on a boundary change
   // A district ID can repeat across boundary types
   $: {

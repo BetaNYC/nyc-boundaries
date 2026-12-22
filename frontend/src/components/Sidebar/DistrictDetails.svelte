@@ -1,20 +1,14 @@
 <script lang="ts">
-  import { get } from 'svelte/store';
   import { layers, districtName } from '../../assets/boundaries';
   import {
     selectedBoundaryMap,
     selectedDistrict,
-    mapStore,
-    showSupabaseConnectionErrorPopup
+    mapStore
   } from '../../stores';
-  import { sortedDistricts, resetZoom } from '../../helpers/helpers';
+  import { resetZoom } from '../../helpers/helpers';
   import OverlapList from './OverlapList.svelte';
   import Button from '../../lib/cil/Button.svelte';
   import WebpageLink from '../../lib/cil/WebpageLink.svelte';
-  import type { Feature } from 'geojson';
-
-  let districts: Feature[] | undefined = $state.raw();
-  let isLoading = $state(true);
 
   let layer = $derived($selectedBoundaryMap ? layers[$selectedBoundaryMap] : undefined);
   let name = $derived(
@@ -23,43 +17,6 @@
   let webpage = $derived(
     layer?.formatUrl && $selectedDistrict ? layer.formatUrl($selectedDistrict) : undefined
   );
-
-  // Waits 250ms so quick changes of district make one request
-  $effect(() => {
-    const boundId = $selectedBoundaryMap;
-    const featureId = $selectedDistrict;
-    if (!boundId || !featureId) return;
-    isLoading = true;
-    const timer = setTimeout(async () => {
-      const result = await queryIntersectingDistricts(boundId, featureId);
-      // An answer for a district the user has already left is dropped
-      if (boundId !== get(selectedBoundaryMap) || featureId !== get(selectedDistrict)) return;
-      districts = result;
-      isLoading = false;
-    }, 250);
-    return () => clearTimeout(timer);
-  });
-
-  async function queryIntersectingDistricts(boundId: string, featureId: string) {
-    const intersectsUrl = `https://bm-api.beta.nyc/district_int_new?boundid=${boundId}&featureid=${featureId}`;
-    const options = {
-      headers: {
-        'Accept': 'application/geo+json'
-      }
-    };
-    return await fetch(intersectsUrl, options)
-      .then(res => res.json())
-      .then(({ features }) => {
-        return sortedDistricts(features);
-      })
-      .catch(error => {
-        console.error('Error fetching intersecting districts:', error);
-        if (error instanceof TypeError && (error.message.toLowerCase().includes('failed to fetch') || error.message.toLowerCase().includes('networkerror'))) {
-          showSupabaseConnectionErrorPopup.set(true);
-        }
-        return [];
-      });
-  }
 
   function back() {
     resetZoom($mapStore);
@@ -77,12 +34,16 @@
     <WebpageLink href={webpage} {name} />
   {/if}
 </div>
-<OverlapList
-  {districts}
-  {isLoading}
-  loadingText="Finding the overlapping districts…"
-  sortable
-/>
+{#if $selectedBoundaryMap && $selectedDistrict}
+  <!-- Waits so quick changes of district make one request -->
+  <OverlapList
+    url={`https://bm-api.beta.nyc/district_int_new?boundid=${encodeURIComponent($selectedBoundaryMap)}&featureid=${encodeURIComponent($selectedDistrict)}`}
+    wait={250}
+    loadingText="Finding the overlapping districts…"
+    emptyText="No overlapping districts found."
+    sortable
+  />
+{/if}
 
 <style>
   .title-line {

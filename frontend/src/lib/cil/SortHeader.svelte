@@ -55,12 +55,17 @@
     gap: var(--cil-space-50);
   }
 
+  #sort-by {
+    padding-top: 2px;
+  }
+
   .sort {
     display: flex;
     align-items: center;
     gap: var(--cil-space-50);
     height: var(--cil-size-target-sm);
-    padding: 0 var(--cil-space-100);
+    /* Moves the text down 1px: the font's capitals sit high in their line */
+    padding: 2px var(--cil-space-100) 0;
     border-radius: var(--cil-radius-sm);
     color: var(--cil-color-text-secondary);
   }
@@ -86,6 +91,8 @@
   .arrow {
     width: 14px;
     height: 14px;
+    /* Cancels the text's 1px shift */
+    margin-top: -2px;
     background-color: currentColor;
     mask: url('../../assets/icons/arrow-upward.svg') center / contain no-repeat;
   }

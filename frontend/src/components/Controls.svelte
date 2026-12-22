@@ -38,7 +38,8 @@
     align-items: center;
     gap: var(--cil-space-100);
     height: var(--cil-size-target-sm);
-    padding: 0 var(--cil-space-200);
+    /* Moves the text down 1px: the font's capitals sit high in their line */
+    padding: 2px var(--cil-space-200) 0;
     border-radius: var(--cil-radius-md);
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
@@ -58,6 +59,8 @@
   .chevron {
     width: 16px;
     height: 16px;
+    /* Cancels the text's 1px shift */
+    margin-top: -2px;
     background-color: currentColor;
     mask: url('../assets/icons/expand-more.svg') center / contain no-repeat;
   }

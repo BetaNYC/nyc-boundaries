@@ -1,15 +1,19 @@
 <script lang="ts">
   import {
+    boundaryLoad,
     mapStore,
+    retries,
     selectedBoundaryMap,
     selectedDistrict,
-    selectedCoordinates,
     toast
   } from '../../stores';
   import { layers } from '../../assets/boundaries';
   import { groupOverlaps, clipboardText } from '../../helpers/overlaps';
   import mapTokens from '../../styles/map-tokens.js';
   import type { Feature } from 'geojson';
+  import { fetchFeatures } from '../../helpers/fetchFeatures';
+  import LoadError from '../LoadError.svelte';
+  import Alert from '../../lib/cil/Alert.svelte';
   import Button from '../../lib/cil/Button.svelte';
   import ListGroup from '../../lib/cil/ListGroup.svelte';
   import ListRow from '../../lib/cil/ListRow.svelte';
@@ -17,16 +21,44 @@
   import { scrollbarWidth } from '../../helpers/scrollbarWidth';
 
   let {
-    districts,
-    isLoading,
+    url,
+    wait = 0,
     loadingText,
+    emptyText,
     sortable = false
   }: {
-    districts: Feature[] | undefined;
-    isLoading: boolean;
+    url: string;
+    wait?: number;
     loadingText: string;
+    emptyText: string;
     sortable?: boolean;
   } = $props();
+
+  let districts: Feature[] | undefined = $state.raw();
+  let requestFailed = $state(false);
+  // Without the selected type's boundaries, the map has nothing to show
+  let failed = $derived(requestFailed || $boundaryLoad?.failed);
+
+  $effect(() => {
+    $retries;
+    const place = url;
+    const request = new AbortController();
+    districts = undefined;
+    requestFailed = false;
+    const timer = setTimeout(async () => {
+      try {
+        districts = await fetchFeatures(place, request.signal);
+      } catch (error) {
+        if (request.signal.aborted) return;
+        console.error('Error fetching overlaps:', error);
+        requestFailed = true;
+      }
+    }, wait);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  });
 
   let key: SortKey = $state('name');
   let direction: SortDirection = $state('ascending');
@@ -91,14 +123,16 @@
   }
 </script>
 
-{#if isLoading || !districts}
+{#if failed}
+  <div class="title-row">
+    <h2 class="title">Overlaps</h2>
+  </div>
+  <div class="divider" aria-hidden="true"></div>
+  <LoadError />
+{:else if !districts}
   <p class="message">{loadingText}</p>
 {:else if districts.length === 0}
-  <p class="message">
-    Couldn't load any districts. {$selectedCoordinates
-      ? 'Make sure you select coordinates within NYC.'
-      : ''}
-  </p>
+  <Alert intent="warning">{emptyText}</Alert>
 {:else}
   <div class="title-row">
     <h2 class="title">Overlaps</h2>
@@ -142,9 +176,13 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
+    /* Keeps its height without the Copy button */
+    min-height: var(--cil-size-target-sm);
   }
 
   .title {
+    /* Moves the text down 1px: the font's capitals sit high in their line */
+    padding-top: 2px;
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
     font-weight: var(--cil-font-weight-bold);

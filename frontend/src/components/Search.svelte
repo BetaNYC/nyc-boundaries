@@ -12,6 +12,8 @@
     selectedDistrict,
     selectedCoordinates,
     isSelectingCoordinates,
+    retries,
+    searchProblem,
     type Address
   } from '../stores';
 
@@ -24,6 +26,7 @@
   let status = $state('');
   let tipHidden = $state(false);
   let latest = 0;
+  let input: HTMLInputElement;
 
   // The address while the address view is showing for the field and the marker
   let shownAddress = $derived($selectedBoundaryMap ? null : $selectedAddress);
@@ -33,6 +36,28 @@
     untrack(() => {
       query = name;
       open = false;
+    });
+  });
+
+  // Any new selection drops the search in progress and its alert
+  $effect(() => {
+    [$selectedAddress, $selectedBoundaryMap, $selectedDistrict, $selectedCoordinates, $isSelectingCoordinates];
+    clearTimeout(timer);
+    latest++;
+    suggestions = [];
+    open = false;
+    status = '';
+    searchProblem.set(null);
+  });
+
+  // Try again on a failed search
+  $effect(() => {
+    $retries;
+    untrack(() => {
+      if ($searchProblem !== 'failed') return;
+      searchProblem.set(null);
+      input.focus();
+      search(query);
     });
   });
 
@@ -62,6 +87,7 @@
       suggestions = [];
       open = false;
       status = '';
+      searchProblem.set(null);
       return;
     }
     try {
@@ -84,10 +110,13 @@
       status = suggestions.length
         ? `${suggestions.length} addresses found`
         : 'No addresses found';
+      searchProblem.set(suggestions.length ? null : 'none');
     } catch {
       if (request !== latest || text !== query) return;
       suggestions = [];
-      status = "Addresses didn't load";
+      // The alert announces itself
+      status = '';
+      searchProblem.set('failed');
     }
     active = -1;
     open = suggestions.length > 0;
@@ -154,6 +183,7 @@
       aria-activedescendant={open && active >= 0 ? `search-option-${active}` : undefined}
       placeholder="Search by address"
       autocomplete="off"
+      bind:this={input}
       bind:value={query}
       oninput={() => {
         // Emptying the field clears the address
@@ -231,6 +261,8 @@
     flex: 1;
     min-width: 0;
     height: 100%;
+    /* Moves the text down 1px: the font's capitals sit high in their line */
+    padding-top: 2px;
     border: 0;
     background: none;
     font-size: var(--cil-core-font-size-14);

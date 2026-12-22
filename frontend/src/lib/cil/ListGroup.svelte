@@ -21,7 +21,8 @@
 
 <style>
   .heading {
-    padding: 5px 0;
+    /* 1px lower than even padding: the font's capitals sit high in their line */
+    padding: 6px 0 4px;
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
     font-weight: var(--cil-font-weight-regular);

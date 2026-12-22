@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { layers } from '../assets/boundaries';
+  import { layers, type Jurisdiction } from '../assets/boundaries';
   import { selectedBoundaryMap, selectedDistrict } from '../stores';
 
   const ids = Object.keys(layers);
-  const ITEM_WIDTH = 238;
+  const JURISDICTIONS: Jurisdiction[] = ['municipal', 'state', 'federal'];
+  const ITEM_WIDTH = 234;
   const GAP = 8;
 
   let width = $state(0);
   let selected = $derived($selectedBoundaryMap ? layers[$selectedBoundaryMap] : undefined);
-  // 5 columns, or 4 beside the description, unless fewer fit
+  // 4 columns beside the description, unless fewer fit
   let columns = $derived(
-    Math.max(1, Math.min(selected ? 4 : 5, Math.floor((width + GAP) / (ITEM_WIDTH + GAP))))
+    Math.max(1, Math.min(4, Math.floor((width + GAP) / (ITEM_WIDTH + GAP))))
   );
   // The grid fills column by column, so the row count sets how many columns there are
   let rows = $derived(Math.ceil(ids.length / columns));
@@ -21,24 +22,34 @@
   }
 </script>
 
+{#snippet key(jurisdiction: Jurisdiction, suffix = '')}
+  <span
+    class="swatch key-swatch"
+    style="background: var(--cil-map-jurisdiction-{jurisdiction})"
+    aria-hidden="true"
+  ></span>
+  <span class="small">{jurisdiction[0].toUpperCase() + jurisdiction.slice(1)}{suffix}</span>
+{/snippet}
+
 <section id="legend" class="legend">
-  {#if selected}
-    <div class="description">
-      <p class="key">
-        <span
-          class="swatch key-swatch"
-          style="background: var(--cil-map-jurisdiction-{selected.jurisdiction})"
-          aria-hidden="true"
-        ></span>
-        <span class="small">
-          {selected.jurisdiction[0].toUpperCase() + selected.jurisdiction.slice(1)} Boundary
-        </span>
-      </p>
+  <div class="description">
+    {#if selected}
+      <p class="key">{@render key(selected.jurisdiction, ' Boundary')}</p>
       {#if selected.description}
         <p class="small">{selected.description}</p>
       {/if}
-    </div>
-  {/if}
+    {:else}
+      <p class="small">
+        Enter an address, choose a point on the map, or select a district to see its overlapping
+        political and administrative boundaries.
+      </p>
+      <ul class="keys" aria-label="Swatch colors">
+        {#each JURISDICTIONS as jurisdiction}
+          <li class="key">{@render key(jurisdiction)}</li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
   <div class="items" bind:clientWidth={width}>
     <div
       class="grid"
@@ -54,7 +65,7 @@
         >
           <span
             class="swatch"
-            style="background: var(--cil-map-layer-{id})"
+            style="background: var(--cil-map-jurisdiction-{layers[id].jurisdiction})"
             aria-hidden="true"
           ></span>
           <span class="name">{layers[id].name_plural}</span>
@@ -68,7 +79,7 @@
   /* Six rows tall, whether or not a type is selected */
   .legend {
     display: flex;
-    /* 232px description and 40px gap start the cards at the panel's right edge, 272px in */
+    /* 248px description and 40px gap start the cards at the panel's right edge, 288px in */
     gap: var(--cil-space-1000);
     min-height: calc(6 * var(--cil-size-target-sm));
     margin-top: var(--cil-space-400);
@@ -79,14 +90,22 @@
     flex: none;
     flex-direction: column;
     gap: var(--cil-space-300);
-    width: 232px;
+    width: 248px;
+    /* Lines its first capitals up with the first row's */
+    /* The cards' 14px text has 10.5px capitals, centered above a 1px rule */
+    padding-top: calc((var(--cil-size-target-sm) - var(--cil-border-width-thin) - 10.5px) / 2);
   }
 
   .key {
     display: flex;
     align-items: center;
     gap: var(--cil-space-100);
-    padding: var(--cil-space-100) 0;
+  }
+
+  .keys {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cil-space-200);
   }
 
   /* App/Small/Regular */
@@ -101,11 +120,13 @@
     min-width: 0;
   }
 
-  /* Cards grow to 287px, where a 6th 238px column would fit */
+  /* Columns share the width but never cut a name */
+  /* 1172px holds four 287px cards and their gaps */
   .grid {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(238px, 287px);
+    grid-auto-columns: minmax(max-content, 1fr);
+    max-width: 1172px;
     column-gap: var(--cil-space-200);
   }
 

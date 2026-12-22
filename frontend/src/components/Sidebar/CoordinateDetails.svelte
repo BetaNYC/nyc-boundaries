@@ -5,44 +5,15 @@
     addressMarker,
     coordinatesMarker,
     isSelectingCoordinates,
-    selectedCoordinates,
-    showSupabaseConnectionErrorPopup
+    selectedCoordinates
   } from '../../stores';
   import OverlapList from './OverlapList.svelte';
-  import type { Feature } from 'geojson';
   import type { LngLat } from 'maplibre-gl';
   import * as maplibregl from 'maplibre-gl';
   import { attachContextMenuToMarker } from '../../helpers/helpers';
   import { createMarker } from '../../helpers/marker';
 
-  let districtsIntersectingAddress: Feature[];
   let cleanupContextMenu: (() => void) | null = null;
-  let isLoading = false;
-
-  async function queryAllDistrictsForCoordinates(lngLat: LngLat) {
-    districtsIntersectingAddress = [];
-    isLoading = true;
-    const intersectsUrl = `https://bm-api.beta.nyc/pt_int_new?p_lng=${lngLat.lng}&p_lat=${lngLat.lat}`;
-    const options = {
-      headers: {
-        'Accept': 'application/geo+json'
-      }
-    };
-    await fetch(intersectsUrl, options)
-      .then(res => res.json())
-      .then(({ features }) => {
-        isLoading = false;
-        districtsIntersectingAddress = features;
-      })
-      .catch(error => {
-        isLoading = false;
-        console.error('Error fetching coordinate details:', error);
-        if (error instanceof TypeError && (error.message.toLowerCase().includes('failed to fetch') || error.message.toLowerCase().includes('networkerror'))) {
-          showSupabaseConnectionErrorPopup.set(true);
-        }
-        districtsIntersectingAddress = [];
-      });
-  }
 
   // Latitude, longitude to 6 decimals: the marker's copy menu format
   function getCoordinateTitle(lngLat: LngLat | null) {
@@ -52,7 +23,6 @@
   }
 
   $: if ($mapStore && $selectedCoordinates) {
-    queryAllDistrictsForCoordinates($selectedCoordinates);
     $mapStore.flyTo({ center: $selectedCoordinates, zoom: 13 });
 
     if (cleanupContextMenu) {
@@ -104,9 +74,9 @@
 </p>
 {#if $selectedCoordinates}
   <OverlapList
-    districts={districtsIntersectingAddress}
-    {isLoading}
+    url={`https://bm-api.beta.nyc/pt_int_new?p_lng=${$selectedCoordinates.lng}&p_lat=${$selectedCoordinates.lat}`}
     loadingText="Finding the boundaries at this point…"
+    emptyText="No boundaries found at this point. Pick a point within NYC."
   />
 {/if}
 

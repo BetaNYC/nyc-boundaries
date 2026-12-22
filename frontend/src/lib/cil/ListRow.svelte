@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { layers } from '../../assets/boundaries';
   import WebpageLink from './WebpageLink.svelte';
 
   // CIL List Row: one button that opens the district, and a separate link to its webpage
@@ -27,7 +28,7 @@
   <button class="main" onclick={onselect} onfocus={onhover} onblur={onleave}>
     <span
       class="swatch"
-      style="background: var(--cil-map-layer-{layerId})"
+      style="background: var(--cil-map-jurisdiction-{layers[layerId].jurisdiction})"
       aria-hidden="true"
     ></span>
     <span class="name">{name}</span>
@@ -60,7 +61,8 @@
     align-items: flex-start;
     gap: var(--cil-space-100);
     min-width: 0;
-    padding: 5px 0;
+    /* 1px lower than even padding: the font's capitals sit high in their line */
+    padding: 6px 0 4px;
     border-radius: var(--cil-radius-sm);
     font-size: var(--cil-core-font-size-14);
     line-height: var(--cil-core-font-line-height-14);
@@ -79,7 +81,7 @@
     flex: none;
     width: 10px;
     height: 10px;
-    margin-top: 2px;
+    margin-top: 1px;
     border-radius: var(--cil-radius-sm);
   }
 
