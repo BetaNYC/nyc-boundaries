@@ -1,10 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import * as maplibregl from 'maplibre-gl';
-  import mapTokens from '../styles/map-tokens.js';
   import { format_address } from '../assets/boundaries/format';
   import { attachContextMenuToMarker } from '../helpers/helpers';
   import { focusRing } from '../helpers/focusRing';
+  import { createMarker } from '../helpers/marker';
   import {
     mapStore,
     addressMarker,
@@ -42,9 +41,7 @@
     const address = shownAddress;
     const map = $mapStore;
     if (!address || !map) return;
-    const marker = new maplibregl.Marker({ color: mapTokens.boundary.stroke })
-      .setLngLat(address.coords)
-      .addTo(map);
+    const marker = createMarker().setLngLat(address.coords).addTo(map);
     $addressMarker = marker;
     const cleanupContextMenu = attachContextMenuToMarker(marker, () => ({
       lng: address.coords[0],

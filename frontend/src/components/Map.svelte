@@ -4,6 +4,7 @@
     selectedDistrict,
     mapStore,
     hoveredDistrictId,
+    mapHover,
     showSupabaseConnectionErrorPopup
   } from '../stores';
   import type { Feature, FeatureCollection } from 'geojson';
@@ -12,7 +13,7 @@
   import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import { Protocol } from 'pmtiles';
   import mapTokens from '../styles/map-tokens.js';
-  import { layers } from '../assets/boundaries';
+  import { layers, districtName } from '../assets/boundaries';
   import * as turf from '@turf/turf';
   import {
     defaultZoom,
@@ -46,11 +47,6 @@
       ...defaultZoom
     });
 
-    map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false }),
-      'bottom-right'
-    );
-
     // Override default browser zoom hotkeys
     window.addEventListener(
       'keydown',
@@ -78,6 +74,8 @@
   }
 
   function clearMap() {
+    // A removed layer fires no mouseleave
+    mapHover.set(null);
     if ($mapStore && prevLayerId) {
       // Remove previous layers
       $mapStore.getLayer(`${prevLayerId}-layer`) &&
@@ -207,11 +205,6 @@
           }
         });
 
-      const popup = new maplibregl.Popup({
-        closeButton: false,
-        closeOnClick: false
-      });
-
       $mapStore.on('mousemove', `${boundaryId}-layer`, (e: maplibregl.MapLayerMouseEvent) => {
         $mapStore.getCanvas().style.cursor = 'pointer';
 
@@ -230,21 +223,12 @@
             );
           }
 
-          popup
-            .setLngLat(e.lngLat)
-            .setHTML(
-              `<div class="flex items-center -mb-1"><div class="text-2xl mr-2">${
-                layers[boundaryId].icon
-              }</div><div class="pr-1"><div class="text-xs text-gray-500">${
-                layers[boundaryId].name
-              }</div><div class="text-sm font-semibold">${layers[
-                boundaryId
-              ].formatContent(
-                e.features[0].properties?.namecol
-              )}</div></div></div>`
-            )
-            .setOffset(8)
-            .addTo(map);
+          mapHover.set({
+            x: e.point.x,
+            y: e.point.y,
+            name: districtName(boundaryId, e.features[0].properties?.namecol),
+            type: layers[boundaryId].name_plural
+          });
         }
       });
 
@@ -260,7 +244,7 @@
 
         hoveredDistrictId.set(undefined);
 
-        popup.remove();
+        mapHover.set(null);
       });
 
       $mapStore.on('click', `${boundaryId}-layer`, (e: maplibregl.MapLayerMouseEvent) => {

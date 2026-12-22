@@ -32,6 +32,8 @@ export const isSelectingCoordinates = writable<boolean>(false);
 export const isLegendOpen = writable<boolean>(true);
 // An object: setting the same message again still notifies
 export const toast = writable<{ message: string } | null>(null);
+// The district under the pointer, for the map's tooltip
+export const mapHover = writable<{ x: number; y: number; name: string; type: string } | null>(null);
 export const mapStore = writable<maplibregl.Map>();
 export const showSupabaseConnectionErrorPopup = writable<boolean>(false);
 

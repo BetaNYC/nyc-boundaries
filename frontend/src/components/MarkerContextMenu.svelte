@@ -1,9 +1,15 @@
 <script lang="ts">
   import { contextMenuState } from '../stores';
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, tick } from 'svelte';
 
   let copied = false;
   let copyTimeout: ReturnType<typeof setTimeout>;
+  let item: HTMLButtonElement;
+
+  // Focus moves into the popup when it opens
+  // A right-click opens it, so the ring stays hidden until the keyboard is used
+  // TypeScript's DOM types don't list focusVisible yet
+  $: if ($contextMenuState) tick().then(() => item?.focus({ focusVisible: false } as FocusOptions));
 
   function formatCoordinates(lng: number, lat: number): string {
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
@@ -57,36 +63,83 @@
 
 {#if $contextMenuState}
   <div
-    class="marker-context-menu fixed z-50 bg-white rounded shadow-lg border border-gray-200 py-1"
+    class="marker-context-menu popup"
+    role="menu"
     style="left: {$contextMenuState.position.x}px; top: {$contextMenuState.position.y}px;"
   >
-    <button
-      on:click={copyToClipboard}
-      class="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 focus:outline-none focus:bg-gray-100"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-gray-700">
-          {formatCoordinates($contextMenuState.coordinates.lng, $contextMenuState.coordinates.lat)}
+    <button class="item" role="menuitem" bind:this={item} on:click={copyToClipboard}>
+      {formatCoordinates($contextMenuState.coordinates.lng, $contextMenuState.coordinates.lat)}
+      {#if copied}
+        <span class="action copied">
+          <span class="icon check" aria-hidden="true"></span>
+          Copied
         </span>
-        {#if copied}
-          <span class="text-green-600 text-xs ml-2">Copied!</span>
-        {:else}
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-4 w-4 text-gray-400 ml-2"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-            />
-          </svg>
-        {/if}
-      </div>
+      {:else}
+        <span class="action">
+          <span class="icon copy" aria-hidden="true"></span>
+          <span class="visually-hidden">, copy</span>
+        </span>
+      {/if}
     </button>
+    <div class="visually-hidden" role="status">{copied ? 'Copied' : ''}</div>
   </div>
 {/if}
+
+<style>
+  /* CIL Popup, beside the marker */
+  .popup {
+    position: fixed;
+    z-index: 50;
+    padding: var(--cil-space-100);
+    border: var(--cil-border-width-thin) solid var(--cil-color-border-strong);
+    border-radius: var(--cil-radius-sm);
+    background: var(--cil-color-surface-default);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--cil-space-300);
+    height: var(--cil-size-target-sm);
+    padding: 0 var(--cil-space-200);
+    border-radius: var(--cil-radius-sm);
+    font-size: var(--cil-core-font-size-14);
+    line-height: var(--cil-core-font-line-height-14);
+    color: var(--cil-color-text-default);
+    white-space: nowrap;
+  }
+
+  .item:hover {
+    background: var(--cil-color-interactive-hover);
+  }
+
+  .item:focus-visible {
+    outline: var(--cil-border-width-thick) solid var(--cil-color-border-focus);
+    outline-offset: calc(-1 * var(--cil-border-width-thick));
+  }
+
+  .action {
+    display: flex;
+    align-items: center;
+    gap: var(--cil-space-50);
+    color: var(--cil-color-text-secondary);
+  }
+
+  .copied {
+    color: var(--cil-color-status-success-default);
+  }
+
+  .icon {
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+  }
+
+  .copy {
+    mask: url('../assets/icons/content-copy.svg') center / contain no-repeat;
+  }
+
+  .check {
+    mask: url('../assets/icons/check.svg') center / contain no-repeat;
+  }
+</style>
