@@ -1,6 +1,6 @@
 export function format_cd(boro: string, cd: string) {
   let text: string;
-  let district: string = parseInt(cd, 10).toString();
+  const district: string = parseInt(cd, 10).toString();
 
   switch (boro) {
     case '1':
@@ -72,7 +72,7 @@ export function get_pp_url(precinct: number) {
 }
 
 export function get_cd_url(boro: string, cd: string) {
-  let district: string = parseInt(cd, 10).toString();
+  const district: string = parseInt(cd, 10).toString();
 
   switch (boro) {
     case '1':

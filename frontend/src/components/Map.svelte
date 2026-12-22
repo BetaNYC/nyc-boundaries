@@ -36,7 +36,7 @@
   // The basemap's tiles are PMTiles files, read with range requests
   maplibregl.addProtocol('pmtiles', new Protocol().tile);
 
-  function initMap(container: any) {
+  function initMap(container: HTMLElement) {
     map = new maplibregl.Map({
       container,
       // Switch to self-hosted basemap
@@ -290,4 +290,10 @@
   }
 </script>
 
-<div id="map" class="flex-1 h-full" use:initMap></div>
+<div id="map" use:initMap></div>
+
+<style>
+  #map {
+    height: 100%;
+  }
+</style>

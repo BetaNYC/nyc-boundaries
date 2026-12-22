@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { get } from 'svelte/store';
   import {
+    pendingAddress,
     selectedAddress,
     selectedBoundaryMap,
     selectedCoordinates,
@@ -25,6 +26,7 @@
   const params = new URLSearchParams(window.location.search);
   let firstRun = true;
   let restoring = false;
+  let wasPending = false;
 
   // Each change the user makes is a history entry
   $: {
@@ -36,9 +38,8 @@
       ? params.set('map', $selectedBoundaryMap)
       : params.delete('map');
 
-    $selectedAddress && $selectedAddress.name
-      ? params.set('addr', $selectedAddress.name)
-      : params.delete('addr');
+    const addressName = $selectedAddress?.name || $pendingAddress;
+    addressName ? params.set('addr', addressName) : params.delete('addr');
 
     if ($selectedCoordinates) {
       params.set('lng', $selectedCoordinates.lng.toString());
@@ -51,7 +52,10 @@
     const search = params.toString();
     const url = location.pathname + (search ? `?${search}` : '');
     const state = { address: $selectedAddress ?? null };
-    if (firstRun || restoring || search === location.search.slice(1)) {
+    // Matching the link's address, or giving up on it, isn't a step of the user's
+    const settled = wasPending && !$pendingAddress;
+    wasPending = !!$pendingAddress;
+    if (firstRun || restoring || settled || search === location.search.slice(1)) {
       history.replaceState(state, '', url);
     } else {
       history.pushState(state, '', url);

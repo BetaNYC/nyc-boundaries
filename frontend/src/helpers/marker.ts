@@ -1,5 +1,4 @@
 import * as maplibregl from 'maplibre-gl';
-import mapTokens from '../styles/map-tokens.js';
 
 // CIL Marker: a 24×32 pin in the boundary stroke color with an off-white dot
 // Inline SVG lets the pin take its color from the map tokens

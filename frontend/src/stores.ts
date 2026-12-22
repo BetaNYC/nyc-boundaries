@@ -19,16 +19,37 @@ export function getLngLatObjectFromUrl(
   if (!lng || !lat) {
     return null;
   }
-  return { lng: parseFloat(lng), lat: parseFloat(lat) } as LngLat;
+  const point = { lng: parseFloat(lng), lat: parseFloat(lat) };
+  // MapLibre throws on a point that isn't on the globe
+  return Math.abs(point.lng) <= 180 && Math.abs(point.lat) <= 90 ? (point as LngLat) : null;
 }
+
+const linkedName = params.get('addr');
+const linkedPoint = getLngLatObjectFromUrl(params.get('lng'), params.get('lat'));
+
+// The address in the page's link, when its coordinates are known
+function getLinkedAddress(): Address | null {
+  if (!linkedName) return null;
+  if (linkedPoint) return { name: linkedName, coords: [linkedPoint.lng, linkedPoint.lat] };
+  // A reload keeps the history entry's address
+  const saved: Address | undefined = history.state?.address;
+  return saved?.name === linkedName ? saved : null;
+}
+
+const linkedAddress = getLinkedAddress();
 
 export const selectedBoundaryMap = writable<string | null>(params.get('map'));
 export const selectedDistrict = writable<string | null>(params.get('dist'));
 export const hoveredDistrictId = writable<string | number | undefined>();
-export const selectedAddress = writable<Address | null>();
+export const selectedAddress = writable<Address | null>(linkedAddress);
+// The link's address while the search has yet to match it
+// A selected boundary type shows instead of the address
+export const pendingAddress = writable<string | null>(
+  linkedAddress || params.get('map') ? null : linkedName
+);
 export const addressMarker = writable<maplibregl.Marker>();
 export const selectedCoordinates = writable<LngLat | null>(
-  getLngLatObjectFromUrl(params.get('lng'), params.get('lat'))
+  linkedAddress ? null : linkedPoint
 );
 export const coordinatesMarker = writable<maplibregl.Marker>();
 export const isSelectingCoordinates = writable<boolean>(false);
