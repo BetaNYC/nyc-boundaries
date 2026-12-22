@@ -24,7 +24,7 @@
 
 <!-- Hovering anywhere on the row, its link included, keeps the district highlighted -->
 <li class="row" onmouseenter={onhover} onmouseleave={onleave}>
-  <button class="main" onclick={onselect} onfocus={onhover} onblur={onleave}>
+  <button class="main" class:no-link={value && !href} onclick={onselect} onfocus={onhover} onblur={onleave}>
     <span
       class="swatch"
       style="background: var(--cil-map-jurisdiction-{layers[layerId].jurisdiction})"
@@ -67,6 +67,11 @@
     line-height: var(--cil-core-font-line-height-14);
     color: var(--cil-color-text-default);
     text-align: left;
+  }
+
+  /* Leaves the link's space empty to keep the values in one column */
+  .main.no-link {
+    padding-right: var(--cil-size-target-sm);
   }
 
   /* Inset ring: the panel's scroll area clips outer ones */
