@@ -52,11 +52,10 @@ The data check reads the content because the status code isn't enough. `/bounds_
 HTTP 200 with `["Not found",404]` when a layer has no rows. It uses `uhf` because that layer is
 small, about 64 KB.
 
-Results show in [Gatus](https://github.com/TwiN/gatus), a small private dashboard. This is a trial
-that ends January 4, 2027. It doesn't send alerts yet.
-
-BetaNYC plans to run a copy of the stack in this repo on its own server, for its other maps and
-services and as a second outside check on this one. It isn't running yet.
+These run on BetaNYC's own copy of the stack in this repo. It has been running on a separate server
+since December 2026, and also watches BetaNYC's other maps and services. Results show on a private
+dashboard. A check that fails twice in a row alerts BetaNYC staff, with a second message when it
+recovers. Those alerts don't use Grafana's email, so one broken channel can't hide both.
 
 ### Not covered yet
 
@@ -66,16 +65,16 @@ services and as a second outside check on this one. It isn't running yet.
 
 ## Next
 
-1. **Alerts from outside.** One message when a check fails and one when it recovers, to a different
-   channel from Grafana's email. One broken channel then can't hide both.
-2. **Browser check.** Open the map in a real browser on a schedule and after each deploy, choose
-   a boundary type, and confirm it draws. GitHub Actions can run this, off all the servers.
+**Browser check.** Open the map in a real browser on a schedule and after each deploy, choose a
+boundary type, and confirm it draws. GitHub Actions can run this, off all the servers.
 
-The planned copy will share the setup, not the data. Each side keeps its own metrics, logs and
-credentials, so trouble on one side can't spread to the other.
+## The copy
 
-**From a short test of the copy:** Grafana was killed for using too much memory at the 512 MB limit used
-here, when its dashboard was opened. It worked with 1 GB. If that happens on this server, alerting
+It shares the setup, not the data. Each side keeps its own metrics, logs and credentials, so
+trouble on one side can't spread to the other.
+
+**Grafana's memory:** on the copy, Grafana was killed for using too much memory at the 512 MB limit
+used here, when its dashboard was opened. It has 768 MB there now. If that happens on this server, alerting
 stops until Grafana restarts.
 
 ## When something fails
