@@ -3,12 +3,12 @@
 Boundaries Map is watched from two places:
 
 - **Inside:** a monitoring stack on the API server. It explains *why* something is wrong.
-- **Outside:** checkers on separate servers, with different providers. They see what a visitor
-  sees, and they keep working when the API server doesn't.
+- **Outside:** a checker on a separate server, with a different provider. It sees what a visitor
+  sees, and it keeps working when the API server doesn't.
 
 A monitor can't report that its own server is down. That is why there are two.
 
-This repository is public. The outside monitors' addresses, who receives alerts, and all
+This repository is public. The outside monitor's address, who receives alerts, and all
 credentials are kept out of it on purpose. Please keep it that way when editing this page.
 
 ## What can break
@@ -52,14 +52,11 @@ The data check reads the content because the status code isn't enough. `/bounds_
 HTTP 200 with `["Not found",404]` when a layer has no rows. It uses `uhf` because that layer is
 small, about 64 KB.
 
-The first checker shows its results in [Gatus](https://github.com/TwiN/gatus), a small private
-dashboard.
+Results show in [Gatus](https://github.com/TwiN/gatus), a small private dashboard. This is a trial
+that ends January 4, 2027. It doesn't send alerts yet.
 
-A copy of the stack in this repo (Grafana, Prometheus, Loki and Alloy) runs on a third server for
-BetaNYC's other maps and services. It makes the same checks and shows them on a web page behind a
-sign-in. Boundaries Map is therefore watched from two outside places.
-
-The Gatus checker is a trial that ends January 4, 2027. Neither outside monitor sends alerts yet.
+BetaNYC plans to run a copy of the stack in this repo on its own server, for its other maps and
+services and as a second outside check on this one. It isn't running yet.
 
 ### Not covered yet
 
@@ -74,11 +71,11 @@ The Gatus checker is a trial that ends January 4, 2027. Neither outside monitor 
 2. **Browser check.** Open the map in a real browser on a schedule and after each deploy, choose
    a boundary type, and confirm it draws. GitHub Actions can run this, off all the servers.
 
-The copy shares the setup, not the data. Each side keeps its own metrics, logs and credentials,
-so trouble on one side can't spread to the other.
+The planned copy will share the setup, not the data. Each side keeps its own metrics, logs and
+credentials, so trouble on one side can't spread to the other.
 
-**From running the copy:** Grafana was killed for using too much memory at the 512 MB limit used
-here, when its dashboard was opened. It has 1 GB there. If that happens on this server, alerting
+**From a short test of the copy:** Grafana was killed for using too much memory at the 512 MB limit used
+here, when its dashboard was opened. It worked with 1 GB. If that happens on this server, alerting
 stops until Grafana restarts.
 
 ## When something fails
