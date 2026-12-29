@@ -3,12 +3,12 @@
 Boundaries Map is watched from two places:
 
 - **Inside:** a monitoring stack on the API server. It explains *why* something is wrong.
-- **Outside:** a small checker on a separate server, with a different cloud provider. It sees
-  what a visitor sees, and it keeps working when the API server doesn't.
+- **Outside:** checkers on separate servers, with different providers. They see what a visitor
+  sees, and they keep working when the API server doesn't.
 
 A monitor can't report that its own server is down. That is why there are two.
 
-This repository is public. The outside monitor's address, who receives alerts, and all
+This repository is public. The outside monitors' addresses, who receives alerts, and all
 credentials are kept out of it on purpose. Please keep it that way when editing this page.
 
 ## What can break
@@ -40,7 +40,7 @@ Grafana and `/metrics` are not reachable from the internet. Nothing below needs 
 
 ## Outside: what a visitor sees
 
-Every five minutes, the outside monitor makes a few small requests to public addresses:
+Every five minutes, an outside monitor makes a few small requests to public addresses:
 
 | Check | Passes when | Catches |
 |---|---|---|
@@ -52,11 +52,14 @@ The data check reads the content because the status code isn't enough. `/bounds_
 HTTP 200 with `["Not found",404]` when a layer has no rows. It uses `uhf` because that layer is
 small, about 64 KB.
 
-Results appear on a private web dashboard, [Gatus](https://github.com/TwiN/gatus), next to
-BetaNYC's other maps and services.
+The first checker shows its results in [Gatus](https://github.com/TwiN/gatus), a small private
+dashboard.
 
-**Status:** a seven-day trial, December 28, 2026 to January 4, 2027. The outside monitor
-doesn't send alerts yet.
+A copy of the stack in this repo (Grafana, Prometheus, Loki and Alloy) runs on a third server for
+BetaNYC's other maps and services. It makes the same checks and shows them on a web page behind a
+sign-in. Boundaries Map is therefore watched from two outside places.
+
+The Gatus checker is a trial that ends January 4, 2027. Neither outside monitor sends alerts yet.
 
 ### Not covered yet
 
@@ -64,25 +67,19 @@ doesn't send alerts yet.
 - Whether every layer is present (only `uhf` is checked)
 - Whether the boundary data is current
 
-## Growing it (proposed)
+## Next
 
-Each step is useful alone, and none has been agreed yet.
+1. **Alerts from outside.** One message when a check fails and one when it recovers, to a different
+   channel from Grafana's email. One broken channel then can't hide both.
+2. **Browser check.** Open the map in a real browser on a schedule and after each deploy, choose
+   a boundary type, and confirm it draws. GitHub Actions can run this, off all the servers.
 
-1. **Alerts from outside.** Send one message when a check fails and one when it recovers, to a
-   different channel from Grafana's email. One broken channel then can't hide both.
-2. **Watch each other.** The outside monitor already watches this server. In return, it would
-   publish a tiny public file holding only the time of its last run. Prometheus here would read
-   it through [blackbox exporter](https://github.com/prometheus/blackbox_exporter) or a similar
-   tool, and Grafana would email if the file went stale.
-3. **Browser check.** Open the map in a real browser on a schedule and after each deploy, choose
-   a boundary type, and confirm it draws. GitHub Actions can run this, off both servers.
-4. **Mirror the stack.** Reuse this repo's Prometheus, Loki, Alloy and Grafana setup on a second
-   server for BetaNYC's other services. The same tools and alert rules would then work in both
-   places. Memory limits for the monitoring containers add up to about 2.1 GB, so it needs a
-   larger server than the outside checker uses now.
+The copy shares the setup, not the data. Each side keeps its own metrics, logs and credentials,
+so trouble on one side can't spread to the other.
 
-Mirroring means the same setup, not shared data. Each side keeps its own metrics, logs and
-credentials, so trouble on one side can't spread to the other.
+**From running the copy:** Grafana was killed for using too much memory at the 512 MB limit used
+here, when its dashboard was opened. It has 1 GB there. If that happens on this server, alerting
+stops until Grafana restarts.
 
 ## When something fails
 
