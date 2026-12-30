@@ -107,7 +107,7 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
-    mem_limit: 768m
+    mem_limit: 512m
 
   node-exporter:
     image: prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
@@ -198,7 +198,7 @@ services:
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     # If Grafana is killed, alerting stops
-    mem_limit: 512m # idles at ~216 MiB (measured 2026-11-13)
+    mem_limit: 768m # idles at ~216 MiB (measured 2026-11-13)
 
 volumes:
   pgdata:
