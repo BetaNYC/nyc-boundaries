@@ -24,6 +24,10 @@ Understanding how administrative boundaries overlap is also important for interp
   git subtree push --prefix public/ origin gh-pages
 - GitHub Action will automatically run the deployment
 
+## Monitoring
+
+See [docs/monitoring.md](docs/monitoring.md).
+
 ## Key Terms
 
 In the following section, we define the terms that will be used throughout this document.
